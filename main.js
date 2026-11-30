@@ -39,27 +39,32 @@ if (publicServices) {
     });
 }
 
-// When you're logged in, the menu shows Dashboard and Log out instead of Log in.
+// When you're logged in, the menu shows that you are, the white button opens
+// the dashboard (which asks for the homelab passcode), and Log out appears.
 const loginButton = document.querySelector(".nav-login");
 if (loginButton) {
-  fetch("/session.json")
+  fetch("/session.json", { cache: "no-store" })
     .then((response) => (response.ok ? response.json() : {}))
     .then((session) => {
       if (!session.loggedIn) return;
-      const dashboard = document.createElement("a");
-      dashboard.href = "/services/";
-      dashboard.textContent = "Dashboard";
+      const status = document.createElement("span");
+      status.className = "nav-status";
+      status.innerHTML = '<span class="led is-on" aria-hidden="true"></span>Logged in';
+
+      loginButton.href = "/services/";
+      loginButton.textContent = "Open dashboard";
 
       const form = document.createElement("form");
       form.method = "post";
       form.action = "/logout";
       const button = document.createElement("button");
       button.type = "submit";
-      button.className = "logout-button nav-logout";
+      button.className = "logout-button";
       button.textContent = "Log out";
       form.append(button);
 
-      loginButton.replaceWith(dashboard, form);
+      loginButton.before(status);
+      loginButton.after(form);
     })
     .catch(() => {});
 }

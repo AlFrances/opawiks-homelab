@@ -199,6 +199,15 @@ p {
   border-radius: 999px;
 }
 
+.nav-status {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
 .site-header nav .nav-logout {
   padding: 0.45rem 1.05rem;
   background: var(--glass-strong);
