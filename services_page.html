@@ -3,23 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Services | Opawiks Homelab</title>
+  <title>Dashboard | Opawiks Homelab</title>
   <meta name="robots" content="noindex">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header class="site-header">
     <div class="wrapper header-row">
-      <a class="logo" href="/">Opawiks Homelab</a>
+      <a class="logo" href="/services/"><span class="led is-on" aria-hidden="true"></span>Opawiks</a>
       <nav aria-label="Main">
-        <a href="/services/" aria-current="page">Services</a>
-        <a href="/roms/">ROMs</a>
+        <a href="/services/" aria-current="page">Dashboard</a>
         <a href="/movies/">Movies</a>
+        <a href="/roms/">ROMs</a>
+        <a href="/photos/">Photos</a>
         <form method="post" action="/logout">
           <button class="logout-button" type="submit">Log out</button>
         </form>
@@ -27,72 +28,220 @@
     </div>
   </header>
 
-  <main class="wrapper roms-page">
-    <h1>Services</h1>
-    <p class="roms-summary" id="service-summary">Checking services...</p>
+  <main class="wrapper page">
+    <div class="page-head">
+      <div>
+        <h1>Dashboard</h1>
+        <p id="service-summary">Checking your services...</p>
+      </div>
+    </div>
 
-    <div class="service-grid" id="service-grid"></div>
+    <div class="dashboard">
+      <section aria-labelledby="services-title">
+        <h2 id="services-title">Services</h2>
+        <ul class="service-list" id="service-list" aria-live="polite"></ul>
+      </section>
+
+      <div class="side">
+        <section aria-labelledby="storage-title">
+          <h2 id="storage-title">Storage</h2>
+          <div class="panel" id="storage">
+            <p class="panel-note">Loading drives...</p>
+          </div>
+        </section>
+
+        <section aria-labelledby="links-title">
+          <h2 id="links-title">Quick links</h2>
+          <div class="panel">
+            <ul class="quick-list">
+              <li>
+                <span><span class="quick-name">Movies share</span><code>\\192.168.1.56\movies</code></span>
+                <button class="copy-button" type="button">Copy</button>
+              </li>
+              <li>
+                <span><span class="quick-name">Anime share</span><code>\\192.168.1.56\anime</code></span>
+                <button class="copy-button" type="button">Copy</button>
+              </li>
+              <li>
+                <span><span class="quick-name">Update this website</span><code>cd /opt/opawiks &amp;&amp; git pull &amp;&amp; systemctl restart opawiks</code></span>
+                <button class="copy-button" type="button">Copy</button>
+              </li>
+              <li>
+                <span><span class="quick-name">Unlock a stuck container</span><code>pct unlock 101</code></span>
+                <button class="copy-button" type="button">Copy</button>
+              </li>
+              <li>
+                <span><span class="quick-name">Check drive space</span><code>df -h / /mnt/pve/storage /mnt/pve/movies</code></span>
+                <button class="copy-button" type="button">Copy</button>
+              </li>
+              <li>
+                <span><span class="quick-name">Tailscale devices</span><code>login.tailscale.com/admin</code></span>
+                <a class="copy-button" href="https://login.tailscale.com/admin/machines" target="_blank" rel="noopener">Open</a>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section aria-labelledby="notes-title" class="notes">
+          <h2 id="notes-title">Notes</h2>
+          <div class="panel">
+            <label class="panel-note" for="notes">Saved on the server, so they're the same on every device.</label>
+            <textarea id="notes" spellcheck="true" placeholder="Things to remember, like what to set up next..."></textarea>
+            <p class="notes-status" id="notes-status" aria-live="polite"></p>
+          </div>
+        </section>
+      </div>
+    </div>
   </main>
 
   <script>
-    // Asks the server which services are up, then draws a card for each.
-    // Clicking a card opens that service.
-    const grid = document.getElementById("service-grid");
+    const list = document.getElementById("service-list");
     const summary = document.getElementById("service-summary");
+    const storage = document.getElementById("storage");
 
-    function show(services) {
-      grid.innerHTML = "";
+    // Services: one clickable rack unit each, with a live status light
+    function showServices(services) {
+      list.innerHTML = "";
       for (const service of services) {
-        const card = document.createElement("a");
-        card.className = "service-card" + (service.up ? "" : " is-down");
-        card.href = service.link;
-        card.target = "_blank";
-        card.rel = "noopener";
+        const row = document.createElement("li");
+        const link = document.createElement("a");
+        link.className = "service-row";
+        link.href = service.link;
+        link.target = "_blank";
+        link.rel = "noopener";
 
-        const top = document.createElement("div");
-        top.className = "service-top";
-        const kind = document.createElement("span");
-        kind.className = "service-kind";
-        kind.textContent = service.kind;
-        const status = document.createElement("span");
-        status.className = "service-status";
-        status.textContent = service.up ? "Online" : "Offline";
-        top.append(kind, status);
+        const led = document.createElement("span");
+        led.className = "led " + (service.up ? "is-on" : "is-off");
+        led.setAttribute("aria-hidden", "true");
 
-        const name = document.createElement("h2");
-        name.className = "service-name";
+        const name = document.createElement("span");
+        name.className = "tape";
         name.textContent = service.name;
+
+        const meta = document.createElement("span");
+        meta.className = "service-meta";
+        if (service.extra) {
+          const extra = document.createElement("span");
+          extra.className = "service-extra";
+          extra.textContent = service.extra;
+          meta.append(extra);
+        }
+        const state = document.createElement("span");
+        state.textContent = service.up ? "Online" : "Offline";
+        meta.append(state);
 
         const text = document.createElement("p");
         text.textContent = service.description;
 
-        card.append(top, name, text);
-        if (service.extra) {
-          const extra = document.createElement("p");
-          extra.className = "service-extra";
-          extra.textContent = service.extra;
-          card.append(extra);
-        }
-        grid.append(card);
+        link.append(led, name, meta, text);
+        row.append(link);
+        list.append(row);
       }
       const up = services.filter((service) => service.up).length;
-      summary.textContent = `${up} of ${services.length} services online. Click one to open it.`;
+      const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      summary.textContent = `${up} of ${services.length} services online. Checked at ${time}.`;
     }
 
-    function load() {
+    function loadServices() {
       fetch("/services/api")
         .then((response) => {
           if (!response.ok) throw new Error();
           return response.json();
         })
-        .then(show)
+        .then(showServices)
         .catch(() => {
-          summary.textContent = "Couldn't check the services. Try refreshing.";
+          summary.textContent = "Couldn't check your services. Refresh the page to try again.";
         });
     }
 
-    load();
-    setInterval(load, 60000); // Check again every minute
+    // Storage: a bar for each drive, from Proxmox
+    function size(bytes) {
+      const gb = bytes / 1e9;
+      return gb >= 1000 ? `${(gb / 1000).toFixed(1)} TB` : `${Math.round(gb)} GB`;
+    }
+
+    function showStorage(data) {
+      storage.innerHTML = "";
+      if (data.error) {
+        const note = document.createElement("p");
+        note.className = "panel-note";
+        note.textContent = data.error;
+        storage.append(note);
+        return;
+      }
+      for (const drive of data.drives) {
+        const percent = drive.total ? Math.round((drive.used / drive.total) * 100) : 0;
+        const box = document.createElement("div");
+        box.className = "drive";
+        box.innerHTML = '<div class="drive-top"><strong></strong><span></span></div><div class="bar"><span></span></div>';
+        box.querySelector("strong").textContent = drive.name;
+        box.querySelector(".drive-top span").textContent =
+          `${size(drive.total - drive.used)} free of ${size(drive.total)}`;
+        const bar = box.querySelector(".bar");
+        bar.setAttribute("role", "img");
+        bar.setAttribute("aria-label", `${percent}% full`);
+        if (percent >= 90) bar.classList.add("is-critical");
+        else if (percent >= 75) bar.classList.add("is-full");
+        bar.querySelector("span").style.width = `${percent}%`;
+        storage.append(box);
+      }
+    }
+
+    function loadStorage() {
+      fetch("/services/storage")
+        .then((response) => response.json())
+        .then(showStorage)
+        .catch(() => showStorage({ error: "Couldn't load the drives. Refresh the page to try again." }));
+    }
+
+    // Copy buttons. The site runs on plain http at home, where the
+    // clipboard API isn't allowed, so this uses the older copy method.
+    for (const button of document.querySelectorAll("button.copy-button")) {
+      button.addEventListener("click", () => {
+        const text = button.parentElement.querySelector("code").textContent;
+        const helper = document.createElement("textarea");
+        helper.value = text;
+        helper.style.position = "fixed";
+        helper.style.opacity = "0";
+        document.body.append(helper);
+        helper.select();
+        document.execCommand("copy");
+        helper.remove();
+        button.textContent = "Copied";
+        setTimeout(() => (button.textContent = "Copy"), 1500);
+      });
+    }
+
+    // Notes save themselves a moment after you stop typing
+    const notes = document.getElementById("notes");
+    const notesStatus = document.getElementById("notes-status");
+    let saveTimer;
+
+    fetch("/services/notes")
+      .then((response) => response.json())
+      .then((data) => (notes.value = data.text || ""))
+      .catch(() => (notesStatus.textContent = "Couldn't load your notes."));
+
+    notes.addEventListener("input", () => {
+      notesStatus.textContent = "Saving...";
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        fetch("/services/notes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: notes.value }),
+        })
+          .then((response) => {
+            if (!response.ok) throw new Error();
+            notesStatus.textContent = "Saved";
+          })
+          .catch(() => (notesStatus.textContent = "Not saved. Check you're still logged in."));
+      }, 800);
+    });
+
+    loadServices();
+    loadStorage();
+    setInterval(loadServices, 60000); // Check again every minute
   </script>
 </body>
 </html>

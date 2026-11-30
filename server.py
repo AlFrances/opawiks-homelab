@@ -61,9 +61,23 @@ SERVICES = [
 ]
 STATUS_SECONDS = 30  # How long a status check is reused before checking again
 
+# Storage bars on the dashboard come from Proxmox, using a read-only API token
+PROXMOX_URL = "https://192.168.1.2:8006"
+PROXMOX_NODE = "opawiks"
+# Names shown on the dashboard for each Proxmox storage, in this order
+STORAGE_NAMES = {
+    "local": "System (NVMe)",
+    "local-lvm": "Containers (NVMe)",
+    "storage": "Backups and games (HDD)",
+    "movies": "Movies (HDD)",
+    "games": "Spare SSD (870 EVO)",
+}
+
 SITE = Path(__file__).resolve().parent
 HASH_FILE = SITE / "password.hash"
 JELLYFIN_KEY_FILE = SITE / "jellyfin.key"  # Jellyfin API key, never put on GitHub
+PROXMOX_TOKEN_FILE = SITE / "proxmox.token"  # Proxmox API token, never put on GitHub
+NOTES_FILE = SITE / "notes.txt"  # Your dashboard notes
 ITERATIONS = 600_000
 COOKIE = "session"
 
@@ -160,7 +174,7 @@ def is_private(path):
 def safe_next(value):
     """After login, only go back to a private page on this site."""
     path = clean_path(value or "")
-    return quote(path) if path and is_private(path) else "/roms/"
+    return quote(path) if path and is_private(path) else "/services/"
 
 
 def jellyfin(path):
@@ -220,6 +234,28 @@ def service_status():
     with data_lock:
         status_cache.update(time=time.time(), data=data)
     return data
+
+
+def storage_report():
+    """How full each drive is, asked from Proxmox."""
+    if not PROXMOX_TOKEN_FILE.is_file():
+        return {"error": "Add a Proxmox API token (proxmox.token) to see your drives here."}
+    token = PROXMOX_TOKEN_FILE.read_text().strip()
+    request = urllib.request.Request(
+        f"{PROXMOX_URL}/api2/json/nodes/{PROXMOX_NODE}/storage",
+        headers={"Authorization": f"PVEAPIToken={token}"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=5, context=NO_VERIFY) as response:
+            found = {item["storage"]: item for item in json.loads(response.read())["data"]}
+    except Exception:
+        return {"error": "Couldn't reach Proxmox. Check the token and that the server is on."}
+    drives = [
+        {"name": label, "used": found[key].get("used", 0), "total": found[key].get("total", 0)}
+        for key, label in STORAGE_NAMES.items()
+        if key in found and found[key].get("active") and found[key].get("total")
+    ]
+    return {"drives": drives}
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -327,10 +363,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if path == "/services/api":
             self.send_bytes(json.dumps(service_status()).encode(), "application/json")
             return None
+        if path == "/services/storage":
+            self.send_bytes(json.dumps(storage_report()).encode(), "application/json")
+            return None
+        if path == "/services/notes":
+            text = NOTES_FILE.read_text(encoding="utf-8") if NOTES_FILE.is_file() else ""
+            self.send_bytes(json.dumps({"text": text}).encode(), "application/json")
+            return None
         self.send_error(404)
         return None
 
-    def send_login(self, status=200, message="", next_path="/roms/"):
+    def send_login(self, status=200, message="", next_path="/services/"):
         wait = seconds_locked(self.client_ip())
         if wait:
             status = 429
@@ -409,8 +452,35 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.redirect("/")
         elif path == "/login":
             self.handle_login()
+        elif path == "/services/notes":
+            self.save_notes()
         else:
             self.send_error(404)
+
+    def save_notes(self):
+        """Saves the notes from the dashboard. Only works while logged in."""
+        self.private_response = True
+        if not self.logged_in():
+            self.send_error(401)
+            return
+        try:
+            length = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            length = -1
+        if not 0 <= length <= 200_000:
+            self.send_error(400)
+            return
+        try:
+            text = json.loads(self.rfile.read(length).decode("utf-8"))["text"]
+        except Exception:
+            self.send_error(400)
+            return
+        if not isinstance(text, str):
+            self.send_error(400)
+            return
+        NOTES_FILE.write_text(text, encoding="utf-8")
+        self.send_response(204)
+        self.end_headers()
 
     def handle_login(self):
         try:

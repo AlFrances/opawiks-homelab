@@ -8,19 +8,19 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header class="site-header">
     <div class="wrapper header-row">
-      <a class="logo" href="/">Opawiks Homelab</a>
+      <a class="logo" href="/services/"><span class="led is-on" aria-hidden="true"></span>Opawiks</a>
       <nav aria-label="Main">
-        <a href="/services/">Services</a>
-        <a href="/photos/">Photos</a>
-        <a href="/roms/">ROMs</a>
+        <a href="/services/">Dashboard</a>
         <a href="/movies/" aria-current="page">Movies</a>
+        <a href="/roms/">ROMs</a>
+        <a href="/photos/">Photos</a>
         <form method="post" action="/logout">
           <button class="logout-button" type="submit">Log out</button>
         </form>
@@ -28,15 +28,20 @@
     </div>
   </header>
 
-  <main class="wrapper roms-page">
-    <h1>Movies</h1>
-    <p class="roms-summary" id="movie-summary">Loading your library...</p>
+  <main class="wrapper page">
+    <div class="page-head">
+      <div>
+        <h1>Movies</h1>
+        <p id="movie-summary">Loading your library...</p>
+      </div>
+    </div>
 
-    <div class="roms-tools">
+    <div class="toolbar">
       <input type="search" id="movie-search" placeholder="Search movies" aria-label="Search movies">
     </div>
 
     <div class="movie-grid" id="movie-grid"></div>
+    <p class="empty" id="movie-empty" hidden>No movies match that search.</p>
   </main>
 
   <script>
@@ -44,12 +49,14 @@
     const grid = document.getElementById("movie-grid");
     const summary = document.getElementById("movie-summary");
     const search = document.getElementById("movie-search");
+    const empty = document.getElementById("movie-empty");
     let movies = [];
     let jellyfin = "";
 
     // Makes one card per movie. Clicking it opens the movie in Jellyfin.
     function show(list) {
       grid.innerHTML = "";
+      empty.hidden = list.length > 0 || movies.length === 0;
       for (const movie of list) {
         const card = document.createElement("a");
         card.className = "movie-card";
@@ -88,7 +95,7 @@
         show(movies);
       })
       .catch(() => {
-        summary.textContent = "Couldn't reach Jellyfin. Check that it's running.";
+        summary.textContent = "Couldn't reach Jellyfin. Check it's running on the dashboard.";
       });
 
     search.addEventListener("input", () => {

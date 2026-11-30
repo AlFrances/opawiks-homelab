@@ -3,25 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Opawiks Homelab</title>
-  <meta name="description" content="Opawiks Homelab: a self-hosted site for photos, ROMs, movies, and a CV.">
+  <title>Opawiks Homelab | Frances</title>
+  <meta name="description" content="Frances, web development student in Palma, and the homelab that runs this site.">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header class="site-header">
     <div class="wrapper header-row">
-      <a class="logo" href="#top">Opawiks Homelab</a>
+      <a class="logo" href="#top"><span class="led is-on" aria-hidden="true"></span>Opawiks</a>
       <nav aria-label="Main">
-        <a href="#photos">Photos</a>
-        <a href="#roms">ROMs</a>
-        <a href="#movies">Movies</a>
-        <a href="#services">Services</a>
-        <a href="#about">About me</a>
+        <a href="#about">About</a>
+        <a href="#homelab">Homelab</a>
+        <a href="#collections">Collections</a>
+        <a class="nav-login" href="/services/">Log in</a>
       </nav>
     </div>
   </header>
@@ -30,74 +29,110 @@
     <section class="hero">
       <div class="wrapper hero-row">
         <div class="hero-text">
-          <h1>Opawiks Homelab</h1>
-          <p>I'm Frances, and I'm learning web development. This site is my first real project, and where I keep my photos, ROMs, movies, and CV.</p>
-          <a class="button" href="#photos">Browse my collections</a>
-        </div>
-        <svg id="hub" viewBox="0 0 600 600" role="group" aria-label="Open a collection"></svg>
-      </div>
-    </section>
-
-    <section class="collections" aria-labelledby="collections-title">
-      <div class="wrapper">
-        <h2 id="collections-title">Collections</h2>
-        <div class="grid">
-          <article class="card" id="photos">
-            <h3>Photos</h3>
-            <p>View and download my photo collection.</p>
-            <p class="access">Password required</p>
-            <a class="card-link" href="photos/">Open photos</a>
-          </article>
-
-          <article class="card" id="roms">
-            <h3>ROMs</h3>
-            <p>My personal game library, organized by console.</p>
-            <p class="access">Password required</p>
-            <a class="card-link" href="roms/">Open ROMs</a>
-          </article>
-
-          <article class="card" id="movies">
-            <h3>Movies</h3>
-            <p>Watch films from my personal library in the browser.</p>
-            <p class="access">Password required</p>
-            <a class="card-link" href="movies/">Open movies</a>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="services" id="services" aria-labelledby="services-title">
-      <div class="wrapper">
-        <div class="services-head">
-          <div>
-            <h2 id="services-title">Running on this homelab</h2>
-            <p>Everything here runs on my own server at home. They're private, so only I can open them.</p>
+          <h1>Hi, I'm Frances.</h1>
+          <p>I'm studying web development and working in IT support in Palma. This site is my first real project, and it runs on my homelab: a Dell OptiPlex at home that serves my films, games, passwords and this page.</p>
+          <ul class="hero-facts" aria-label="Quick facts">
+            <li class="tape">DAW student</li>
+            <li class="tape">IT support</li>
+            <li class="tape">Palma de Mallorca</li>
+          </ul>
+          <div class="hero-actions">
+            <a class="button" href="#homelab">See the homelab</a>
+            <a class="button button-quiet" href="/cv.pdf" target="_blank" rel="noopener">View my CV</a>
           </div>
-          <a class="button" href="services/">Open dashboard</a>
         </div>
-        <div class="service-grid" id="public-services"></div>
+
+        <!-- A drawing of the real server and its drives -->
+        <div class="rack" role="img" aria-label="Drawing of the homelab: a Dell OptiPlex server with an NVMe drive and two 500 GB hard drives.">
+          <div class="unit unit-tall">
+            <span class="tape">opawiks</span>
+            <span class="unit-text"><strong>Dell OptiPlex 3080</strong><span class="unit-sub">Proxmox, 16 GB RAM</span></span>
+            <span class="vents"></span>
+            <span class="leds"><span class="led is-on"></span><span class="led is-on blink"></span></span>
+          </div>
+          <div class="unit">
+            <span class="tape">system</span>
+            <span class="unit-text"><strong>NVMe 256 GB</strong><span class="unit-sub">Containers</span></span>
+            <span class="vents"></span>
+            <span class="leds"><span class="led is-on blink"></span></span>
+          </div>
+          <div class="unit">
+            <span class="tape">storage</span>
+            <span class="unit-text"><strong>HDD 500 GB</strong><span class="unit-sub">Backups and games</span></span>
+            <span class="vents"></span>
+            <span class="leds"><span class="led is-on blink"></span></span>
+          </div>
+          <div class="unit">
+            <span class="tape">movies</span>
+            <span class="unit-text"><strong>HDD 500 GB</strong><span class="unit-sub">Films and anime</span></span>
+            <span class="vents"></span>
+            <span class="leds"><span class="led is-on blink"></span></span>
+          </div>
+          <div class="unit">
+            <span class="tape">spare</span>
+            <span class="unit-text"><strong>SSD 250 GB</strong><span class="unit-sub">Waiting for a job</span></span>
+            <span class="vents"></span>
+            <span class="leds"><span class="led"></span></span>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="about" id="about">
+    <section class="section" id="homelab" aria-labelledby="homelab-title">
+      <div class="wrapper">
+        <div class="section-head">
+          <div>
+            <h2 id="homelab-title">What runs on it</h2>
+            <p>Each of these runs in its own container on the server. They're private, so only I can open them.</p>
+          </div>
+          <a class="button" href="/services/">Open my dashboard</a>
+        </div>
+        <ul class="service-list" id="public-services" aria-label="Services on the homelab"></ul>
+      </div>
+    </section>
+
+    <section class="section" id="collections" aria-labelledby="collections-title">
+      <div class="wrapper">
+        <h2 id="collections-title">My collections</h2>
+        <div class="collections">
+          <a class="drawer" href="/photos/">
+            <span class="tape">photos</span>
+            <p>My photo collection, ready to view and download.</p>
+            <span class="drawer-foot"><span><span class="led is-warn"></span>Password needed</span><strong>Open photos</strong></span>
+          </a>
+          <a class="drawer" href="/roms/">
+            <span class="tape">roms</span>
+            <p>My game library, sorted by console.</p>
+            <span class="drawer-foot"><span><span class="led is-warn"></span>Password needed</span><strong>Open ROMs</strong></span>
+          </a>
+          <a class="drawer" href="/movies/">
+            <span class="tape">movies</span>
+            <p>Films from my library, with posters, ready to watch.</p>
+            <span class="drawer-foot"><span><span class="led is-warn"></span>Password needed</span><strong>Open movies</strong></span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="about" aria-labelledby="about-title">
       <div class="wrapper about-row">
         <div>
-          <h2>About me</h2>
-          <p>A short summary of your studies, skills, and experience goes here.</p>
+          <h2 id="about-title">About me</h2>
+          <p>I work in IT support and I'm studying the Grado Superior in web application development (DAW). Outside class I like building things for myself, like this homelab and the site you're reading. Everything here, from the server to the code, I set up and wrote myself.</p>
         </div>
-        <div class="about-links">
-          <a href="https://www.linkedin.com/in/al-frances-doydoy" target="_blank" rel="noopener">LinkedIn</a>
-          <a href="https://github.com/AlFrances" target="_blank" rel="noopener">GitHub</a>
-          <a href="cv.pdf" target="_blank" rel="noopener">View CV</a>
+        <div class="contact-links">
+          <a class="button button-quiet" href="https://www.linkedin.com/in/al-frances-doydoy" target="_blank" rel="noopener">LinkedIn</a>
+          <a class="button button-quiet" href="https://github.com/AlFrances" target="_blank" rel="noopener">GitHub</a>
+          <a class="button button-quiet" href="/cv.pdf" target="_blank" rel="noopener">My CV</a>
         </div>
       </div>
     </section>
   </main>
 
   <footer>
-    <div class="wrapper">© 2026 Opawiks Homelab</div>
+    <div class="wrapper">© 2026 Frances. Built by me and served from a Dell OptiPlex in Palma.</div>
   </footer>
 
-  <script src="main.js"></script>
+  <script src="/main.js"></script>
 </body>
 </html>
