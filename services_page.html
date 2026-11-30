@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/style.css?v=5">
+  <link rel="stylesheet" href="/style.css?v=6">
 </head>
 <body>
   <header class="site-header">
@@ -93,6 +93,14 @@
         </section>
       </div>
     </div>
+
+    <section class="people" aria-labelledby="people-title">
+      <h2 id="people-title">People</h2>
+      <div class="panel">
+        <p class="panel-note" id="people-note">Loading accounts...</p>
+        <ul class="people-list" id="people-list"></ul>
+      </div>
+    </section>
   </main>
 
   <script>
@@ -240,8 +248,129 @@
       }, 800);
     });
 
+    // People: everyone with an account. New accounts only see Home until
+    // you tick what they may open. Changes save straight away.
+    const peopleList = document.getElementById("people-list");
+    const peopleNote = document.getElementById("people-note");
+    const folders = [["movies", "Movies", "can_movies"], ["roms", "ROMs", "can_roms"], ["photos", "Photos", "can_photos"]];
+
+    function changePerson(body) {
+      return fetch("/services/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }).then((response) => {
+        if (!response.ok) throw new Error();
+      });
+    }
+
+    function personRow(person) {
+      const row = document.createElement("li");
+      row.className = "person";
+
+      const who = document.createElement("div");
+      const name = document.createElement("span");
+      name.className = "person-name";
+      name.textContent = person.me ? `${person.name} (you)` : person.name;
+      const meta = document.createElement("span");
+      meta.className = "person-meta";
+      const seen = person.last_login ? `last seen ${person.last_login}` : "never logged in";
+      meta.textContent = `${person.email} · joined ${person.created_at.slice(0, 10)} · ${seen}`;
+      who.append(name, meta);
+      row.append(who);
+
+      if (person.is_admin) {
+        const full = document.createElement("span");
+        full.className = "person-full";
+        full.textContent = "Admin, sees everything";
+        row.append(full);
+        return row;
+      }
+
+      const access = document.createElement("div");
+      access.className = "person-access";
+      access.setAttribute("role", "group");
+      access.setAttribute("aria-label", `What ${person.name} can open`);
+      const boxes = {};
+      for (const [key, label, flag] of folders) {
+        const toggle = document.createElement("label");
+        toggle.className = "access-toggle";
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = person[flag];
+        boxes[key] = box;
+        const led = document.createElement("span");
+        led.setAttribute("aria-hidden", "true");
+        toggle.append(box, led, label);
+        access.append(toggle);
+
+        const paint = () => (led.className = "led " + (box.checked ? "is-on" : "is-off"));
+        paint();
+        box.addEventListener("change", () => {
+          paint();
+          const body = { id: person.id, action: "access" };
+          for (const [name, item] of Object.entries(boxes)) body[name] = item.checked;
+          peopleNote.textContent = "Saving...";
+          changePerson(body)
+            .then(() => (peopleNote.textContent = `Saved. ${person.name} sees the change on their next click.`))
+            .catch(() => {
+              box.checked = !box.checked;
+              paint();
+              peopleNote.textContent = "Not saved. Check you're still logged in, then try again.";
+            });
+        });
+      }
+      row.append(access);
+
+      // Delete asks twice on the button itself, so there's no pop-up.
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "delete-button";
+      remove.textContent = "Delete";
+      let armTimer;
+      remove.addEventListener("click", () => {
+        if (!remove.classList.contains("is-armed")) {
+          remove.classList.add("is-armed");
+          remove.textContent = "Click again to delete";
+          armTimer = setTimeout(() => {
+            remove.classList.remove("is-armed");
+            remove.textContent = "Delete";
+          }, 4000);
+          return;
+        }
+        clearTimeout(armTimer);
+        changePerson({ id: person.id, action: "delete" })
+          .then(() => {
+            row.remove();
+            peopleNote.textContent = `Deleted ${person.name}'s account.`;
+          })
+          .catch(() => (peopleNote.textContent = "Couldn't delete it. Refresh the page and try again."));
+      });
+      row.append(remove);
+      return row;
+    }
+
+    function loadPeople() {
+      fetch("/services/users")
+        .then((response) => response.json())
+        .then((data) => {
+          if (data.error) {
+            peopleNote.textContent = data.error;
+            return;
+          }
+          peopleList.innerHTML = "";
+          for (const person of data.users) peopleList.append(personRow(person));
+          const waiting = data.users.filter((p) => !p.is_admin && !p.can_movies && !p.can_roms && !p.can_photos).length;
+          peopleNote.textContent = data.users.length === 1
+            ? "Nobody else has an account yet. People can create one from the login page."
+            : `${data.users.length} accounts. ${waiting} only see Home so far. Tick what someone may open.`;
+        })
+        .catch(() => (peopleNote.textContent = "Couldn't load the accounts. Refresh the page to try again."));
+    }
+
     loadServices();
     loadStorage();
+    loadPeople();
     setInterval(loadServices, 60000); // Check again every minute
   </script>
 </body>

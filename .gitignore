@@ -7,3 +7,4 @@ proxmox.token
 notes.txt
 passcode.hash
 login.email
+db.json

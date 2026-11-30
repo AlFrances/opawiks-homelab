@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Runs the website and asks for a password before showing private folders.
+"""Runs the website. Accounts are kept in MariaDB (settings in db.json).
 
 Start the site:       python3 server.py
-Set your login email and password:  python3 server.py --set-password
+Create or update your admin account:  python3 server.py --set-password
 Set the homelab passcode (asked when opening the dashboard):  python3 server.py --set-passcode
+
+New people can create an account on /register. They only see the Home page
+until you tick what they may open in the People panel on your dashboard.
 """
 import getpass
 import hashlib
@@ -25,6 +28,12 @@ from concurrent.futures import ThreadPoolExecutor
 from http.cookies import SimpleCookie
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
+
+try:
+    import pymysql
+    import pymysql.cursors
+except ImportError:
+    pymysql = None
 
 # Settings you can change
 PORT = 8080
@@ -75,17 +84,26 @@ STORAGE_NAMES = {
 }
 
 SITE = Path(__file__).resolve().parent
-HASH_FILE = SITE / "password.hash"
-EMAIL_FILE = SITE / "login.email"  # The email you log in with
+HASH_FILE = SITE / "password.hash"  # Old single login, moved into the database on first start
+EMAIL_FILE = SITE / "login.email"  # Old single login email, moved into the database on first start
+DB_FILE = SITE / "db.json"  # How to reach MariaDB, never put on GitHub
 PASSCODE_FILE = SITE / "passcode.hash"  # Second passcode for the homelab dashboard
 JELLYFIN_KEY_FILE = SITE / "jellyfin.key"  # Jellyfin API key, never put on GitHub
 PROXMOX_TOKEN_FILE = SITE / "proxmox.token"  # Proxmox API token, never put on GitHub
 NOTES_FILE = SITE / "notes.txt"  # Your dashboard notes
 ITERATIONS = 600_000
 COOKIE = "session"
+MIN_PASSWORD = 10  # Shortest password a new account may use
+MAX_USERS = 200  # Stops anyone filling the database with fake accounts
+SIGNUPS_PER_HOUR = 5  # New accounts one IP address may create per hour
+
+# Which folder needs which permission. The dashboard (services) is admin only.
+FOLDER_ACCESS = {"movies": "can_movies", "roms": "can_roms", "photos": "can_photos"}
+FOLDER_NAMES = {"movies": "Movies", "roms": "ROMs", "photos": "Photos", "services": "the dashboard"}
 
 data_lock = threading.Lock()
-sessions = {}  # login token -> time it expires
+sessions = {}  # login token -> {"expires": time, "user": user id}
+signups = {}  # IP address -> times it created an account
 unlocked = set()  # login tokens that also entered the homelab passcode
 failures = {}  # IP address -> {"count", "last_try", "locked_until"}
 
@@ -96,10 +114,138 @@ def hash_password(password, salt=None, iterations=ITERATIONS):
     return f"{iterations}${salt}${digest}"
 
 
-def check_password(password, hash_file=HASH_FILE):
-    saved = hash_file.read_text().strip()
-    iterations, salt, _ = saved.split("$")
+def verify_password(password, saved):
+    try:
+        iterations, salt, _ = saved.split("$")
+    except ValueError:
+        return False
     return hmac.compare_digest(hash_password(password, salt, int(iterations)), saved)
+
+
+def check_password(password, hash_file=HASH_FILE):
+    return verify_password(password, hash_file.read_text().strip())
+
+
+# A made-up hash, so a wrong email takes as long to check as a wrong password
+DUMMY_HASH = hash_password(secrets.token_hex(8))
+
+
+# ---------- Accounts in MariaDB ----------
+
+class DatabaseError(Exception):
+    pass
+
+
+def db_settings():
+    if pymysql is None:
+        raise DatabaseError("pymysql isn't installed. Run: apt install -y python3-pymysql")
+    if not DB_FILE.is_file():
+        raise DatabaseError("No db.json yet, so the site can't reach MariaDB.")
+    return json.loads(DB_FILE.read_text())
+
+
+def db(sql, args=(), one=False):
+    """Runs one query and gives back the rows (or one row)."""
+    settings = db_settings()
+    try:
+        connection = pymysql.connect(
+            host=settings["host"],
+            port=int(settings.get("port", 3306)),
+            user=settings["user"],
+            password=settings["password"],
+            database=settings["database"],
+            charset="utf8mb4",
+            cursorclass=pymysql.cursors.DictCursor,
+            autocommit=True,
+            connect_timeout=5,
+        )
+    except pymysql.MySQLError as error:
+        raise DatabaseError(f"Couldn't reach MariaDB: {error}") from error
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(sql, args)
+            rows = cursor.fetchall()
+            return (rows[0] if rows else None) if one else rows
+    except pymysql.err.IntegrityError:
+        raise
+    except pymysql.MySQLError as error:
+        raise DatabaseError(f"MariaDB said no: {error}") from error
+    finally:
+        connection.close()
+
+
+def setup_database():
+    """Makes the users table if it isn't there, and moves the old login into it."""
+    db("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            email VARCHAR(255) NOT NULL UNIQUE,
+            name VARCHAR(100) NOT NULL,
+            password_hash VARCHAR(255) NOT NULL,
+            is_admin BOOLEAN NOT NULL DEFAULT 0,
+            can_movies BOOLEAN NOT NULL DEFAULT 0,
+            can_roms BOOLEAN NOT NULL DEFAULT 0,
+            can_photos BOOLEAN NOT NULL DEFAULT 0,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            last_login DATETIME NULL
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+    """)
+    has_admin = db("SELECT id FROM users WHERE is_admin = 1 LIMIT 1", one=True)
+    if not has_admin and EMAIL_FILE.is_file() and HASH_FILE.is_file():
+        email = EMAIL_FILE.read_text().strip().lower()
+        save_admin(email, email.split("@")[0].capitalize(), HASH_FILE.read_text().strip())
+        print(f"Moved your login ({email}) into the database. You can delete login.email and password.hash.")
+
+
+def save_admin(email, name, password_hash):
+    db(
+        """INSERT INTO users (email, name, password_hash, is_admin, can_movies, can_roms, can_photos)
+           VALUES (%s, %s, %s, 1, 1, 1, 1)
+           ON DUPLICATE KEY UPDATE name = VALUES(name), password_hash = VALUES(password_hash),
+               is_admin = 1, can_movies = 1, can_roms = 1, can_photos = 1""",
+        (email, name, password_hash),
+    )
+
+
+def get_user(user_id):
+    return db(
+        "SELECT id, email, name, is_admin, can_movies, can_roms, can_photos FROM users WHERE id = %s",
+        (user_id,), one=True,
+    )
+
+
+def find_login(email, password):
+    """The account for this email and password, or None if either is wrong."""
+    user = db("SELECT id, password_hash FROM users WHERE email = %s", (email.strip().lower(),), one=True)
+    saved = user["password_hash"] if user else DUMMY_HASH
+    if verify_password(password, saved) and user:
+        db("UPDATE users SET last_login = NOW() WHERE id = %s", (user["id"],))
+        return user["id"]
+    return None
+
+
+def can_open(user, folder):
+    if not user:
+        return False
+    if user["is_admin"]:
+        return True
+    return bool(user.get(FOLDER_ACCESS.get(folder, ""), False))
+
+
+EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+
+
+def signup_allowed(ip):
+    with data_lock:
+        now = time.time()
+        recent = [stamp for stamp in signups.get(ip, []) if now - stamp < 3600]
+        signups[ip] = recent
+        return len(recent) < SIGNUPS_PER_HOUR
+
+
+def count_signup(ip):
+    with data_lock:
+        signups.setdefault(ip, []).append(time.time())
 
 
 def seconds_locked(ip):
@@ -140,16 +286,16 @@ def tries_left(ip):
         return MAX_TRIES - record["count"] if record else MAX_TRIES
 
 
-def login_succeeded(ip):
+def login_succeeded(ip, user_id):
     with data_lock:
         failures.pop(ip, None)
         now = time.time()
-        for token, expires in list(sessions.items()):
-            if expires <= now:
+        for token, session in list(sessions.items()):
+            if session["expires"] <= now:
                 del sessions[token]
                 unlocked.discard(token)
         token = secrets.token_urlsafe(32)
-        sessions[token] = now + SESSION_SECONDS
+        sessions[token] = {"expires": now + SESSION_SECONDS, "user": user_id}
         return token
 
 
@@ -180,16 +326,6 @@ def safe_next(value):
     """After login, go back to a private page on this site, or else Home."""
     path = clean_path(value or "")
     return quote(path) if path and is_private(path) else "/"
-
-
-def check_login(email, password):
-    """Both the email and the password have to match."""
-    if not EMAIL_FILE.is_file():
-        return False
-    saved_email = EMAIL_FILE.read_text().strip().lower()
-    email_ok = hmac.compare_digest(email.strip().lower().encode(), saved_email.encode())
-    password_ok = bool(password) and check_password(password)
-    return email_ok and password_ok
 
 
 def needs_passcode(path):
@@ -308,16 +444,32 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return None
         return cookie[COOKIE].value if COOKIE in cookie else None
 
-    def logged_in(self):
+    def current_user(self):
+        """The logged-in account, read fresh so access changes apply straight away."""
+        if hasattr(self, "_user"):
+            return self._user
         token = self.session_token()
         with data_lock:
-            return bool(token) and sessions.get(token, 0) > time.time()
+            session = sessions.get(token) if token else None
+            user_id = session["user"] if session and session["expires"] > time.time() else None
+        user = None
+        if user_id:
+            try:
+                user = get_user(user_id)
+            except DatabaseError as error:
+                self.log_message("%s", error)
+        self._user = user
+        return user
+
+    def logged_in(self):
+        return self.current_user() is not None
 
     def end_session(self):
         """Logs this visitor out, so coming back asks for the password again."""
         with data_lock:
             sessions.pop(self.session_token(), None)
             unlocked.discard(self.session_token())
+        self._user = None
         self.clear_cookie = bool(self.session_token())
 
     def homelab_unlocked(self):
@@ -391,6 +543,24 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if path == "/services/storage":
             self.send_bytes(json.dumps(storage_report()).encode(), "application/json")
             return None
+        if path == "/services/users":
+            try:
+                users = db(
+                    """SELECT id, email, name, is_admin, can_movies, can_roms, can_photos,
+                              created_at, last_login FROM users ORDER BY is_admin DESC, created_at DESC"""
+                )
+            except DatabaseError as error:
+                self.send_bytes(json.dumps({"error": str(error)}).encode(), "application/json")
+                return None
+            me = self.current_user()["id"]
+            for user in users:
+                for key in ("is_admin", "can_movies", "can_roms", "can_photos"):
+                    user[key] = bool(user[key])
+                for key in ("created_at", "last_login"):
+                    user[key] = user[key].strftime("%Y-%m-%d %H:%M") if user[key] else None
+                user["me"] = user["id"] == me
+            self.send_bytes(json.dumps({"users": users}).encode(), "application/json")
+            return None
         if path == "/services/notes":
             text = NOTES_FILE.read_text(encoding="utf-8") if NOTES_FILE.is_file() else ""
             self.send_bytes(json.dumps({"text": text}).encode(), "application/json")
@@ -398,43 +568,93 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_error(404)
         return None
 
-    def send_login(self, status=200, message="", next_path="/", passcode=False):
-        wait = seconds_locked(self.client_ip())
+    def send_form(self, kind="login", status=200, message="", next_path="/", values=None):
+        """The login, register and passcode pages share one template."""
+        values = values or {}
+        wait = seconds_locked(self.client_ip()) if kind != "register" else 0
         if wait:
             status = 429
             message = f"Too many tries. Try again in {format_wait(wait)}."
-        blocked = wait or (passcode and not PASSCODE_FILE.is_file())
-        if passcode and not PASSCODE_FILE.is_file():
+        blocked = bool(wait)
+        if kind == "passcode" and not PASSCODE_FILE.is_file():
+            blocked = True
             message = "No passcode set yet. Run: python3 server.py --set-passcode"
+
+        def field(name, label, kind_, autocomplete, focus=False, extra=""):
+            value = html.escape(values.get(name, ""), quote=True)
+            value_attr = f' value="{value}"' if value and kind_ != "password" else ""
+            return (
+                f'<label for="{name}">{label}</label>'
+                f'<input id="{name}" name="{name}" type="{kind_}" autocomplete="{autocomplete}"'
+                f'{value_attr} required{" autofocus" if focus else ""}{" disabled" if blocked else ""} {extra}>'
+            )
+
+        next_query = "" if next_path == "/" else "?next=" + quote(next_path, safe="")
+        if kind == "register":
+            tag, title, button, action = "New here", "Create an account", "Create account", "/register"
+            fields = (
+                field("name", "Your name", "text", "name", focus=True, extra='maxlength="100"')
+                + field("email", "Email", "email", "email", extra='maxlength="255"')
+                + field("password", f"Password (at least {MIN_PASSWORD} characters)", "password",
+                        "new-password", extra=f'minlength="{MIN_PASSWORD}"')
+                + field("repeat", "Repeat the password", "password", "new-password")
+            )
+            switch = f'Already have an account? <a href="/login{next_query}">Log in</a>'
+        elif kind == "passcode":
+            tag, title, button, action = "Homelab", "Enter your homelab passcode", "Open dashboard", "/passcode"
+            fields = field("password", "Passcode", "password", "current-password", focus=True)
+            switch = '<a href="/">Not now, go back home</a>'
+        else:
+            tag, title, button, action = "Private area", "Log in", "Log in", "/login"
+            fields = (
+                field("email", "Email", "email", "username", focus=not values.get("email"))
+                + field("password", "Password", "password", "current-password", focus=bool(values.get("email")))
+            )
+            switch = f'No account yet? <a href="/register{next_query}">Create one</a>'
+
         texts = {
-            "{{tag}}": "Homelab" if passcode else "Private area",
-            "{{title}}": "Enter your homelab passcode" if passcode else "Log in",
-            "{{label}}": "Passcode" if passcode else "Password",
-            "{{action}}": "/passcode" if passcode else "/login",
-            "{{button}}": "Open dashboard" if passcode else "Log in",
-            "{{email_field}}": "" if passcode else (
-                '<label for="email">Email</label>'
-                '<input id="email" name="email" type="email" autocomplete="username" required autofocus {{disabled}}>'
-            ),
-            "{{password_focus}}": "autofocus" if passcode else "",
+            "{{tag}}": tag,
+            "{{title}}": title,
+            "{{action}}": action,
+            "{{button}}": button,
+            "{{fields}}": fields,
+            "{{switch}}": switch,
+            "{{message}}": html.escape(message),
+            "{{next}}": html.escape(next_path, quote=True),
+            "{{disabled}}": "disabled" if blocked else "",
+            "{{refresh}}": f'<meta http-equiv="refresh" content="{wait}">' if wait else "",
         }
         page = (SITE / "login.html").read_text(encoding="utf-8")
         for key, value in texts.items():
             page = page.replace(key, value)
-        page = page.replace("{{message}}", html.escape(message))
-        page = page.replace("{{next}}", html.escape(next_path, quote=True))
-        page = page.replace("{{disabled}}", "disabled" if blocked else "")
-        page = page.replace("{{refresh}}", f'<meta http-equiv="refresh" content="{wait}">' if wait else "")
+        self.send_page(page, status, {"Retry-After": str(wait)} if wait else None)
+
+    def send_page(self, page, status=200, headers=None):
         body = page.encode()
         self.private_response = True
         self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        if wait:
-            self.send_header("Retry-After", str(wait))
+        for key, value in (headers or {}).items():
+            self.send_header(key, value)
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(body)
+
+    def send_no_access(self, folder):
+        """Logged in, but not allowed in this part yet."""
+        user = self.current_user()
+        page = (SITE / "notice.html").read_text(encoding="utf-8")
+        texts = {
+            "{{title}}": f"No access to {FOLDER_NAMES.get(folder, 'this page')} yet",
+            "{{message}}": html.escape(
+                f"Your account ({user['email']}) is set up, but Frances hasn't opened "
+                f"{FOLDER_NAMES.get(folder, 'this page')} to you yet. Ask her and it'll work straight away."
+            ),
+        }
+        for key, value in texts.items():
+            page = page.replace(key, value)
+        self.send_page(page, 403)
 
     def handle_read(self):
         path = clean_path(self.path)
@@ -446,14 +666,24 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             # Reaching this page while logged in means the visitor went back, so log out.
             if self.command == "GET":
                 self.end_session()
-            self.send_login(next_path=safe_next(query))
+            self.send_form("login", next_path=safe_next(query))
+            return False
+        if path == "/register":
+            query = parse_qs(urlsplit(self.path).query).get("next", [""])[0]
+            if self.command == "GET":
+                self.end_session()
+            self.send_form("register", next_path=safe_next(query))
             return False
         if path == "/passcode":
-            if not self.logged_in():
+            user = self.current_user()
+            if not user:
                 self.redirect("/login")
                 return False
+            if not user["is_admin"]:
+                self.send_no_access("services")
+                return False
             query = parse_qs(urlsplit(self.path).query).get("next", [""])[0]
-            self.send_login(next_path=safe_next(query), passcode=True)
+            self.send_form("passcode", next_path=safe_next(query))
             return False
         if path == "/":
             path = "/main_page.html"
@@ -462,8 +692,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             # browser always ask again, so the menu shows the right button.
             self.private_response = True
         if is_private(path):
-            if not self.logged_in():
+            user = self.current_user()
+            folder = path.strip("/").split("/")[0]
+            if not user:
                 self.redirect("/login?next=" + quote(path, safe=""))
+                return False
+            if not can_open(user, folder):
+                if path.rstrip("/") == "/" + folder:
+                    self.send_no_access(folder)
+                else:
+                    self.send_error(403)
                 return False
             if needs_passcode(path) and not self.homelab_unlocked():
                 if path.rstrip("/") == "/services":
@@ -472,7 +710,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     self.send_error(403)
                 return False
             self.private_response = True
-            folder = path.strip("/").split("/")[0]
             if folder == "movies":
                 path = self.handle_movies(path)
             elif folder == "services":
@@ -482,7 +719,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         elif path == "/session.json":
             # Lets the main page show "Dashboard" instead of "Log in" when logged in.
             self.private_response = True
-            self.send_bytes(json.dumps({"loggedIn": self.logged_in()}).encode(), "application/json")
+            user = self.current_user()
+            info = {"loggedIn": bool(user)}
+            if user:
+                info.update(
+                    name=user["name"],
+                    admin=bool(user["is_admin"]),
+                    access={folder: can_open(user, folder) for folder in FOLDER_ACCESS},
+                )
+            self.send_bytes(json.dumps(info).encode(), "application/json")
             return False
         elif path == "/services.json":
             # Public list for the main page: names only, no links or addresses.
@@ -510,17 +755,21 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.redirect("/login")
         elif path == "/login":
             self.handle_login()
+        elif path == "/register":
+            self.handle_register()
         elif path == "/passcode":
             self.handle_passcode()
         elif path == "/services/notes":
             self.save_notes()
+        elif path == "/services/users":
+            self.change_user()
         else:
             self.send_error(404)
 
     def save_notes(self):
         """Saves the notes from the dashboard. Only works while logged in."""
         self.private_response = True
-        if not (self.logged_in() and self.homelab_unlocked()):
+        if not self.is_admin_unlocked():
             self.send_error(401)
             return
         try:
@@ -542,53 +791,172 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_response(204)
         self.end_headers()
 
-    def handle_login(self):
+    def read_form(self):
         try:
             length = int(self.headers.get("Content-Length", ""))
         except ValueError:
             length = -1
         if not 0 <= length <= 4096:
             self.send_error(400)
-            return
-        form = parse_qs(self.rfile.read(length).decode("utf-8", "replace"))
-        email = form.get("email", [""])[0]
-        password = form.get("password", [""])[0]
-        next_path = safe_next(form.get("next", [""])[0])
+            return None
+        form = parse_qs(self.rfile.read(length).decode("utf-8", "replace"), keep_blank_values=True)
+        return {key: value[0] for key, value in form.items()}
+
+    def landing(self, form):
         # Logging in never opens the dashboard straight away. Its passcode is
         # only asked when you click into it.
-        if needs_passcode(next_path):
-            next_path = "/"
+        next_path = safe_next(form.get("next", ""))
+        return "/" if needs_passcode(next_path) else next_path
+
+    def handle_login(self):
+        form = self.read_form()
+        if form is None:
+            return
+        email = form.get("email", "").strip()
+        password = form.get("password", "")
+        next_path = self.landing(form)
         ip = self.client_ip()
 
         if not use_try(ip):
-            self.send_login(next_path=next_path)
-        elif check_login(email, password):
-            self.redirect(next_path, self.cookie_text(login_succeeded(ip)))
+            self.send_form("login", next_path=next_path, values={"email": email})
+            return
+        try:
+            user_id = find_login(email, password) if email and password else None
+        except DatabaseError as error:
+            self.log_message("%s", error)
+            self.send_form("login", 503, "Can't reach the account database right now. Try again in a minute.",
+                           next_path, {"email": email})
+            return
+        if user_id:
+            self.redirect(next_path, self.cookie_text(login_succeeded(ip, user_id)))
         else:
             left = tries_left(ip)
-            self.send_login(401, f"Wrong email or password. {left} {'try' if left == 1 else 'tries'} left.", next_path)
+            self.send_form("login", 401, f"Wrong email or password. {left} {'try' if left == 1 else 'tries'} left.",
+                           next_path, {"email": email})
 
-    def handle_passcode(self):
-        """The second check before the homelab dashboard."""
-        if not self.logged_in():
-            self.redirect("/login")
+    def handle_register(self):
+        form = self.read_form()
+        if form is None:
+            return
+        name = " ".join(form.get("name", "").split())
+        email = form.get("email", "").strip().lower()
+        password = form.get("password", "")
+        repeat = form.get("repeat", "")
+        next_path = self.landing(form)
+        values = {"name": name, "email": email}
+        ip = self.client_ip()
+
+        problem = ""
+        if not name or len(name) > 100 or any(ord(char) < 32 for char in name):
+            problem = "Add your name (up to 100 characters)."
+        elif len(email) > 255 or not EMAIL_PATTERN.fullmatch(email):
+            problem = "That email doesn't look right. Check it and try again."
+        elif len(password) < MIN_PASSWORD:
+            problem = f"Use a password with at least {MIN_PASSWORD} characters."
+        elif len(password) > 200:
+            problem = "That password is too long. Use 200 characters or fewer."
+        elif password != repeat:
+            problem = "The two passwords don't match. Type them again."
+        elif not signup_allowed(ip):
+            problem = "Too many new accounts from here. Try again in an hour."
+        if problem:
+            self.send_form("register", 400, problem, next_path, values)
+            return
+
+        try:
+            if db("SELECT id FROM users WHERE email = %s", (email,), one=True):
+                self.send_form("register", 409, "There's already an account with that email. Log in instead.",
+                               next_path, values)
+                return
+            if db("SELECT COUNT(*) AS total FROM users", one=True)["total"] >= MAX_USERS:
+                self.send_form("register", 403, "New accounts are closed for now.", next_path, values)
+                return
+            db("INSERT INTO users (email, name, password_hash, last_login) VALUES (%s, %s, %s, NOW())",
+               (email, name, hash_password(password)))
+            user = db("SELECT id FROM users WHERE email = %s", (email,), one=True)
+        except DatabaseError as error:
+            self.log_message("%s", error)
+            self.send_form("register", 503, "Can't reach the account database right now. Try again in a minute.",
+                           next_path, values)
+            return
+        except pymysql.err.IntegrityError:
+            self.send_form("register", 409, "There's already an account with that email. Log in instead.",
+                           next_path, values)
+            return
+        count_signup(ip)
+        # New accounts land on Home. Anything else waits until Frances opens it.
+        self.redirect("/", self.cookie_text(login_succeeded(ip, user["id"])))
+
+    def is_admin_unlocked(self):
+        user = self.current_user()
+        return bool(user and user["is_admin"] and self.homelab_unlocked())
+
+    def change_user(self):
+        """The People panel: give or take access, or delete an account."""
+        self.private_response = True
+        if not self.is_admin_unlocked():
+            self.send_error(401)
+            return
+        # A JSON body can't be sent from another site without the browser asking first.
+        if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
+            self.send_error(415)
             return
         try:
             length = int(self.headers.get("Content-Length", ""))
-        except ValueError:
-            length = -1
-        if not 0 <= length <= 4096:
+            change = json.loads(self.rfile.read(length).decode("utf-8")) if 0 < length <= 4096 else None
+            user_id = int(change["id"])
+            action = change["action"]
+        except Exception:
             self.send_error(400)
             return
-        form = parse_qs(self.rfile.read(length).decode("utf-8", "replace"))
-        passcode = form.get("password", [""])[0]
-        next_path = safe_next(form.get("next", [""])[0])
+        if user_id == self.current_user()["id"]:
+            self.send_error(400, "You can't change your own account here")
+            return
+        try:
+            target = get_user(user_id)
+            if not target or target["is_admin"]:
+                self.send_error(404)
+                return
+            if action == "delete":
+                db("DELETE FROM users WHERE id = %s AND is_admin = 0", (user_id,))
+                with data_lock:
+                    for token, session in list(sessions.items()):
+                        if session["user"] == user_id:
+                            del sessions[token]
+                            unlocked.discard(token)
+            elif action == "access":
+                flags = [bool(change.get(folder)) for folder in FOLDER_ACCESS]
+                db("UPDATE users SET can_movies = %s, can_roms = %s, can_photos = %s WHERE id = %s AND is_admin = 0",
+                   (*flags, user_id))
+            else:
+                self.send_error(400)
+                return
+        except DatabaseError:
+            self.send_error(503)
+            return
+        self.send_response(204)
+        self.end_headers()
+
+    def handle_passcode(self):
+        """The second check before the homelab dashboard. Only for the admin."""
+        user = self.current_user()
+        if not user:
+            self.redirect("/login")
+            return
+        if not user["is_admin"]:
+            self.send_no_access("services")
+            return
+        form = self.read_form()
+        if form is None:
+            return
+        passcode = form.get("password", "")
+        next_path = safe_next(form.get("next", ""))
         if not needs_passcode(next_path):
             next_path = "/services/"
         ip = self.client_ip()
 
         if not PASSCODE_FILE.is_file() or not use_try(ip):
-            self.send_login(next_path=next_path, passcode=True)
+            self.send_form("passcode", next_path=next_path)
         elif passcode and check_password(passcode, PASSCODE_FILE):
             with data_lock:
                 failures.pop(ip, None)
@@ -596,21 +964,24 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.redirect(next_path)
         else:
             left = tries_left(ip)
-            self.send_login(401, f"Wrong passcode. {left} {'try' if left == 1 else 'tries'} left.", next_path, passcode=True)
+            self.send_form("passcode", 401, f"Wrong passcode. {left} {'try' if left == 1 else 'tries'} left.", next_path)
 
 
 def set_password():
-    email = input("Login email: ").strip()
-    if "@" not in email:
+    """Creates your admin account in the database, or changes its password."""
+    try:
+        setup_database()
+    except DatabaseError as error:
+        sys.exit(str(error))
+    email = input("Login email: ").strip().lower()
+    if not EMAIL_PATTERN.fullmatch(email):
         sys.exit("That doesn't look like an email, so nothing changed.")
+    name = input("Your name: ").strip() or "Frances"
     password = getpass.getpass("New password: ")
     if not password or password != getpass.getpass("Repeat it: "):
         sys.exit("The passwords don't match, so nothing changed.")
-    EMAIL_FILE.write_text(email + "\n")
-    HASH_FILE.write_text(hash_password(password) + "\n")
-    os.chmod(EMAIL_FILE, 0o600)
-    os.chmod(HASH_FILE, 0o600)
-    print("Email and password saved. Restart the server to log everyone out.")
+    save_admin(email, name[:100], hash_password(password))
+    print(f"Admin account saved for {email}. Restart the server to log everyone out.")
 
 
 def set_passcode():
@@ -623,8 +994,12 @@ def set_passcode():
 
 
 def main():
-    if not HASH_FILE.is_file() or not EMAIL_FILE.is_file():
-        sys.exit("No login email or password yet. Run: python3 server.py --set-password")
+    try:
+        setup_database()
+        if not db("SELECT id FROM users WHERE is_admin = 1 LIMIT 1", one=True):
+            sys.exit("No admin account yet. Run: python3 server.py --set-password")
+    except DatabaseError as error:
+        sys.exit(str(error))
     server = http.server.ThreadingHTTPServer(("", PORT), Handler)
     print(f"Site running at http://localhost:{PORT} (press Ctrl+C to stop)")
     try:

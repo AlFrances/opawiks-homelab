@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}} | Opawiks Homelab</title>
+  <meta name="robots" content="noindex">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/style.css?v=6">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrapper header-row">
+      <a class="logo" href="/"><svg class="logo-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="2.6" fill="none" stroke="#8fd3ff" stroke-width="1.8"/><path d="M3.5 13.5c2.6 0 2.6-3 5.2-3s2.6 3 5.2 3 2.6-3 5.2-3" fill="none" stroke="#8fd3ff" stroke-width="1.8" stroke-linecap="round"/><path d="M3.5 18.5c2.6 0 2.6-3 5.2-3s2.6 3 5.2 3 2.6-3 5.2-3" fill="none" stroke="#8fd3ff" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/></svg>Opawiks</a>
+      <nav aria-label="Main">
+        <a href="/">Home</a>
+        <form method="post" action="/logout">
+          <button class="logout-button" type="submit">Log out</button>
+        </form>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrapper login-page">
+    <div class="login-card">
+      <div class="login-face">
+        <span class="tape">Waiting for access</span>
+        <h1>{{title}}</h1>
+        <p class="notice-text">{{message}}</p>
+        <a class="button" href="/">Back to Home</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

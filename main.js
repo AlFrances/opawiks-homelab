@@ -39,8 +39,9 @@ if (publicServices) {
     });
 }
 
-// When you're logged in, the menu shows that you are, the white button opens
-// the dashboard (which asks for the homelab passcode), and Log out appears.
+// When you're logged in, the menu shows that you are and Log out appears.
+// Only the admin gets "Open dashboard". The collection drawers show who can
+// open what, so people with a new account know what's waiting for them.
 const loginButton = document.querySelector(".nav-login");
 if (loginButton) {
   fetch("/session.json", { cache: "no-store" })
@@ -50,9 +51,7 @@ if (loginButton) {
       const status = document.createElement("span");
       status.className = "nav-status";
       status.innerHTML = '<span class="led is-on" aria-hidden="true"></span>Logged in';
-
-      loginButton.href = "/services/";
-      loginButton.textContent = "Open dashboard";
+      status.title = session.name || "";
 
       const form = document.createElement("form");
       form.method = "post";
@@ -64,7 +63,24 @@ if (loginButton) {
       form.append(button);
 
       loginButton.before(status);
-      loginButton.after(form);
+      if (session.admin) {
+        loginButton.href = "/services/";
+        loginButton.textContent = "Open dashboard";
+        loginButton.after(form);
+      } else {
+        loginButton.replaceWith(form);
+        const dashboardButton = document.getElementById("dashboard-button");
+        if (dashboardButton) dashboardButton.hidden = true;
+      }
+
+      for (const drawer of document.querySelectorAll(".drawer")) {
+        const folder = new URL(drawer.href).pathname.replaceAll("/", "");
+        const allowed = session.access && session.access[folder];
+        const foot = drawer.querySelector(".drawer-foot > span");
+        if (!foot) continue;
+        foot.innerHTML = `<span class="led ${allowed ? "is-on" : "is-off"}"></span>`;
+        foot.append(allowed ? "Open to you" : "No access yet");
+      }
     })
     .catch(() => {});
 }

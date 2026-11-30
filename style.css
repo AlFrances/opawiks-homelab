@@ -1043,3 +1043,137 @@ footer {
     animation: none;
   }
 }
+
+/* Login, register and "no access yet" */
+.login-switch {
+  margin: 1.1rem 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+.login-switch a {
+  color: var(--foam);
+  font-weight: 700;
+}
+
+.notice-text {
+  margin: 0 0 1.4rem;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* People panel on the dashboard */
+.people {
+  margin-top: 2.5rem;
+}
+
+.people-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.6rem 1.5rem;
+  padding-block: 0.85rem;
+}
+
+.person + .person {
+  border-top: 1px solid rgba(143, 211, 255, 0.1);
+}
+
+.person-name {
+  font-weight: 700;
+}
+
+.person-meta {
+  display: block;
+  color: var(--muted);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.person-access {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.access-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.75rem;
+  background: var(--glass);
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.access-toggle input {
+  position: absolute;
+  opacity: 0;
+}
+
+.access-toggle:has(input:checked) {
+  background: rgba(47, 124, 246, 0.25);
+  color: var(--text);
+  border-color: var(--current);
+}
+
+.access-toggle:has(input:focus-visible) {
+  outline: 2px solid var(--foam);
+  outline-offset: 2px;
+}
+
+.access-toggle .led {
+  width: 0.45rem;
+  height: 0.45rem;
+}
+
+.person-full {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.delete-button {
+  padding: 0.3rem 0.75rem;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.delete-button:hover,
+.delete-button.is-armed {
+  color: #fff;
+  background: rgba(248, 113, 113, 0.2);
+  border-color: var(--led-off);
+}
+
+@media (max-width: 700px) {
+  .person {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .person-access {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}

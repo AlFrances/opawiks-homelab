@@ -11,15 +11,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/style.css?v=5">
+  <link rel="stylesheet" href="/style.css?v=6">
 </head>
 <body>
   <header class="site-header">
     <div class="wrapper header-row">
-      <a class="logo" href="/"><svg class="logo-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="2.6" fill="none" stroke="#8fd3ff" stroke-width="1.8"/><path d="M3.5 13.5c2.6 0 2.6-3 5.2-3s2.6 3 5.2 3 2.6-3 5.2-3" fill="none" stroke="#8fd3ff" stroke-width="1.8" stroke-linecap="round"/><path d="M3.5 18.5c2.6 0 2.6-3 5.2-3s2.6 3 5.2 3 2.6-3 5.2-3" fill="none" stroke="#8fd3ff" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/></svg>Opawiks</a>
-      <nav aria-label="Main">
-        <a href="/">Back to the site</a>
-      </nav>
+      <span class="logo"><svg class="logo-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="2.6" fill="none" stroke="#8fd3ff" stroke-width="1.8"/><path d="M3.5 13.5c2.6 0 2.6-3 5.2-3s2.6 3 5.2 3 2.6-3 5.2-3" fill="none" stroke="#8fd3ff" stroke-width="1.8" stroke-linecap="round"/><path d="M3.5 18.5c2.6 0 2.6-3 5.2-3s2.6 3 5.2 3 2.6-3 5.2-3" fill="none" stroke="#8fd3ff" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/></svg>Opawiks</span>
     </div>
   </header>
 
@@ -29,37 +26,31 @@
         <span class="tape">{{tag}}</span>
         <h1>{{title}}</h1>
         <input type="hidden" name="next" value="{{next}}">
-        {{email_field}}
-        <label for="password">{{label}}</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" enterkeyhint="go" required {{password_focus}} {{disabled}}>
+        {{fields}}
         <p class="login-message" role="alert">{{message}}</p>
         <button class="button" type="submit" {{disabled}}>{{button}}</button>
         <p class="login-hint">Press Enter to continue.</p>
       </form>
+      <p class="login-switch">{{switch}}</p>
     </div>
   </main>
 
   <script>
-    // Enter in the password box logs in, the same as clicking the button.
+    // Enter moves to the next box, and in the last box it sends the form,
+    // the same as clicking the button.
     const form = document.getElementById("login-form");
-    const password = document.getElementById("password");
-    const email = document.getElementById("email");
-    // Enter in the email box moves on to the password box.
-    if (email) {
-      email.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" && !event.isComposing) {
-          event.preventDefault();
-          password.focus();
-        }
-      });
-    }
-    password.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && !event.isComposing) {
+    const boxes = [...form.querySelectorAll("input:not([type=hidden])")];
+    boxes.forEach((box, index) => {
+      box.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" || event.isComposing) return;
         event.preventDefault();
-        if (password.value && !password.disabled) {
+        const next = boxes[index + 1];
+        if (next) {
+          next.focus();
+        } else if (!box.disabled) {
           form.requestSubmit();
         }
-      }
+      });
     });
   </script>
 </body>
