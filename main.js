@@ -39,10 +39,15 @@ if (publicServices) {
     });
 }
 
-// If the browser restores this page from memory (back button), reload it so the
-// server sees the visit and ends the login.
-window.addEventListener("pageshow", (event) => {
-  if (event.persisted) {
-    location.reload();
-  }
-});
+// When you're logged in, the menu button says "Dashboard" instead of "Log in".
+const loginButton = document.querySelector(".nav-login");
+if (loginButton) {
+  fetch("/session.json")
+    .then((response) => (response.ok ? response.json() : {}))
+    .then((session) => {
+      if (session.loggedIn) {
+        loginButton.textContent = "Dashboard";
+      }
+    })
+    .catch(() => {});
+}

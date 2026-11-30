@@ -409,11 +409,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if path == "/":
             path = "/main_page.html"
         if path == "/main_page.html":
-            # Leaving for the main page ends the login. no-store makes sure the
-            # browser always asks the server, so this can't be skipped by its cache.
+            # Going back to the main page keeps you logged in. no-store makes the
+            # browser always ask again, so the menu shows the right button.
             self.private_response = True
-            if self.command == "GET":
-                self.end_session()
         if is_private(path):
             if not self.logged_in():
                 self.redirect("/login?next=" + quote(path, safe=""))
@@ -426,6 +424,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 path = self.handle_services(path)
             if path is None:
                 return False
+        elif path == "/session.json":
+            # Lets the main page show "Dashboard" instead of "Log in" when logged in.
+            self.private_response = True
+            self.send_bytes(json.dumps({"loggedIn": self.logged_in()}).encode(), "application/json")
+            return False
         elif path == "/services.json":
             # Public list for the main page: names only, no links or addresses.
             public = [{key: service[key] for key in ("name", "kind", "description")} for service in SERVICES]
