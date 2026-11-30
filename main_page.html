@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/style.css?v=7">
+  <link rel="stylesheet" href="/style.css?v=8">
 </head>
 <body>
   <!-- The Opawiks mark, reused in the menu and the hero -->
@@ -70,7 +70,23 @@
       <div class="hero-center">
         <div class="hero-logo" aria-hidden="true"><svg><use href="#mark"/></svg></div>
         <h1 id="hero-title">Hi, I'm Frances <span>and this is my homelab.</span></h1>
-        <p>I'm studying web development and working in IT support in Palma. Everything on this page runs on a Dell OptiPlex at home, including the website itself.</p>
+        <dl class="tldr" aria-label="About me in short">
+          <div>
+            <dt>Studying</dt>
+            <dd><span class="tape">DAW, web app development</span></dd>
+          </div>
+          <div>
+            <dt>Working</dt>
+            <dd><span class="tape">IT support at W2M</span><span class="tape">Palma de Mallorca</span></dd>
+          </div>
+          <div>
+            <dt>Skills</dt>
+            <dd>
+              <span class="tape">Linux</span><span class="tape">Proxmox</span><span class="tape">Networking</span><span class="tape">Python</span><span class="tape">HTML &amp; CSS</span><span class="tape">JavaScript</span><span class="tape">MariaDB</span>
+            </dd>
+          </div>
+        </dl>
+        <a class="tldr-more" href="#about">Click here to know more about me</a>
         <div class="hero-actions">
           <a class="button" href="#homelab">See the homelab</a>
           <a class="button button-quiet" href="/cv.pdf" target="_blank" rel="noopener">View my CV</a>
@@ -80,7 +96,7 @@
       <div class="float-card card-left">
         <h3>Built with</h3>
         <ul>
-          <li><span class="led is-on"></span>Proxmox on a Dell OptiPlex</li>
+          <li><span class="led is-on"></span>Proxmox VE</li>
           <li><span class="led is-on"></span>8 containers</li>
           <li><span class="led is-on"></span>Tailscale for remote access</li>
           <li><span class="led is-on"></span>This site, in Python</li>
@@ -94,12 +110,6 @@
         <div class="mini-bar"><span style="width: 22%"></span></div>
       </div>
     </section>
-
-    <ul class="facts" aria-label="Quick facts">
-      <li class="tape">DAW student</li>
-      <li class="tape">IT support</li>
-      <li class="tape">Palma de Mallorca</li>
-    </ul>
 
     <section class="section" id="homelab" aria-labelledby="homelab-title">
       <div class="wrapper">
@@ -153,9 +163,9 @@
   </main>
 
   <footer>
-    <div class="wrapper">© 2026 Frances. Built by me and served from a Dell OptiPlex in Palma.</div>
+    <div class="wrapper">© 2026 Frances. Built by me and hosted at home in Palma.</div>
   </footer>
 
-  <script src="/main.js?v=7"></script>
+  <script src="/main.js?v=8"></script>
 </body>
 </html>

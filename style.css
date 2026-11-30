@@ -261,7 +261,7 @@ p {
 /* Landing: centred headline with service tiles floating around it */
 .hero {
   position: relative;
-  height: 46rem;
+  height: 54rem;
   padding-top: 7.5rem;
   overflow: hidden;
 }
@@ -1203,5 +1203,75 @@ footer {
 @media (max-width: 700px) {
   .nav-status-label {
     display: none;
+  }
+}
+
+/* Short "about me" in the hero */
+.tldr {
+  display: grid;
+  gap: 0.7rem;
+  margin: 1.75rem 0 0;
+  max-width: 40rem;
+}
+
+.tldr div {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  align-items: start;
+  gap: 0.9rem;
+  text-align: left;
+}
+
+.tldr dt {
+  padding-top: 0.3rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: right;
+}
+
+.tldr dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0;
+}
+
+.tldr-more {
+  display: inline-block;
+  margin-top: 1.25rem;
+  color: var(--foam);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: rgba(143, 211, 255, 0.35);
+  text-underline-offset: 0.3em;
+}
+
+.tldr-more:hover {
+  text-decoration-color: var(--foam);
+}
+
+.hero-actions {
+  margin-top: 1.75rem;
+}
+
+#about {
+  scroll-margin-top: 6rem;
+}
+
+@media (max-width: 560px) {
+  .tldr div {
+    grid-template-columns: 1fr;
+    gap: 0.4rem;
+    text-align: center;
+  }
+
+  .tldr dt {
+    padding: 0;
+    text-align: center;
+  }
+
+  .tldr dd {
+    justify-content: center;
   }
 }
