@@ -645,7 +645,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 + '<label class="remember"><input type="checkbox" name="remember"'
                 + (" checked" if values.get("remember") else "")
                 + (" disabled" if blocked else "")
-                + '><span>Remember me for 30 days</span></label>'
+                + '><span>Remember me</span></label>'
             )
             switch = f'No account yet? <a href="/register{next_query}">Create one</a>'
 
