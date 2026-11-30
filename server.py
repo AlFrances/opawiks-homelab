@@ -2,7 +2,7 @@
 """Runs the website and asks for a password before showing private folders.
 
 Start the site:       python3 server.py
-Change the password:  python3 server.py --set-password
+Set your login email and password:  python3 server.py --set-password
 Set the homelab passcode (asked when opening the dashboard):  python3 server.py --set-passcode
 """
 import getpass
@@ -76,6 +76,7 @@ STORAGE_NAMES = {
 
 SITE = Path(__file__).resolve().parent
 HASH_FILE = SITE / "password.hash"
+EMAIL_FILE = SITE / "login.email"  # The email you log in with
 PASSCODE_FILE = SITE / "passcode.hash"  # Second passcode for the homelab dashboard
 JELLYFIN_KEY_FILE = SITE / "jellyfin.key"  # Jellyfin API key, never put on GitHub
 PROXMOX_TOKEN_FILE = SITE / "proxmox.token"  # Proxmox API token, never put on GitHub
@@ -179,6 +180,16 @@ def safe_next(value):
     """After login, go back to a private page on this site, or else Home."""
     path = clean_path(value or "")
     return quote(path) if path and is_private(path) else "/"
+
+
+def check_login(email, password):
+    """Both the email and the password have to match."""
+    if not EMAIL_FILE.is_file():
+        return False
+    saved_email = EMAIL_FILE.read_text().strip().lower()
+    email_ok = hmac.compare_digest(email.strip().lower().encode(), saved_email.encode())
+    password_ok = bool(password) and check_password(password)
+    return email_ok and password_ok
 
 
 def needs_passcode(path):
@@ -401,6 +412,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             "{{label}}": "Passcode" if passcode else "Password",
             "{{action}}": "/passcode" if passcode else "/login",
             "{{button}}": "Open dashboard" if passcode else "Log in",
+            "{{email_field}}": "" if passcode else (
+                '<label for="email">Email</label>'
+                '<input id="email" name="email" type="email" autocomplete="username" required autofocus {{disabled}}>'
+            ),
+            "{{password_focus}}": "autofocus" if passcode else "",
         }
         page = (SITE / "login.html").read_text(encoding="utf-8")
         for key, value in texts.items():
@@ -535,17 +551,22 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_error(400)
             return
         form = parse_qs(self.rfile.read(length).decode("utf-8", "replace"))
+        email = form.get("email", [""])[0]
         password = form.get("password", [""])[0]
         next_path = safe_next(form.get("next", [""])[0])
+        # Logging in never opens the dashboard straight away. Its passcode is
+        # only asked when you click into it.
+        if needs_passcode(next_path):
+            next_path = "/"
         ip = self.client_ip()
 
         if not use_try(ip):
             self.send_login(next_path=next_path)
-        elif password and check_password(password):
+        elif check_login(email, password):
             self.redirect(next_path, self.cookie_text(login_succeeded(ip)))
         else:
             left = tries_left(ip)
-            self.send_login(401, f"Wrong password. {left} {'try' if left == 1 else 'tries'} left.", next_path)
+            self.send_login(401, f"Wrong email or password. {left} {'try' if left == 1 else 'tries'} left.", next_path)
 
     def handle_passcode(self):
         """The second check before the homelab dashboard."""
@@ -579,12 +600,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 def set_password():
+    email = input("Login email: ").strip()
+    if "@" not in email:
+        sys.exit("That doesn't look like an email, so nothing changed.")
     password = getpass.getpass("New password: ")
     if not password or password != getpass.getpass("Repeat it: "):
         sys.exit("The passwords don't match, so nothing changed.")
+    EMAIL_FILE.write_text(email + "\n")
     HASH_FILE.write_text(hash_password(password) + "\n")
+    os.chmod(EMAIL_FILE, 0o600)
     os.chmod(HASH_FILE, 0o600)
-    print("Password changed. Restart the server to log everyone out.")
+    print("Email and password saved. Restart the server to log everyone out.")
 
 
 def set_passcode():
@@ -597,8 +623,8 @@ def set_passcode():
 
 
 def main():
-    if not HASH_FILE.is_file():
-        sys.exit("No password yet. Run: python3 server.py --set-password")
+    if not HASH_FILE.is_file() or not EMAIL_FILE.is_file():
+        sys.exit("No login email or password yet. Run: python3 server.py --set-password")
     server = http.server.ThreadingHTTPServer(("", PORT), Handler)
     print(f"Site running at http://localhost:{PORT} (press Ctrl+C to stop)")
     try:

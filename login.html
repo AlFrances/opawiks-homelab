@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/style.css?v=4">
+  <link rel="stylesheet" href="/style.css?v=5">
 </head>
 <body>
   <header class="site-header">
@@ -29,8 +29,9 @@
         <span class="tape">{{tag}}</span>
         <h1>{{title}}</h1>
         <input type="hidden" name="next" value="{{next}}">
+        {{email_field}}
         <label for="password">{{label}}</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" enterkeyhint="go" required autofocus {{disabled}}>
+        <input id="password" name="password" type="password" autocomplete="current-password" enterkeyhint="go" required {{password_focus}} {{disabled}}>
         <p class="login-message" role="alert">{{message}}</p>
         <button class="button" type="submit" {{disabled}}>{{button}}</button>
         <p class="login-hint">Press Enter to continue.</p>
@@ -42,6 +43,16 @@
     // Enter in the password box logs in, the same as clicking the button.
     const form = document.getElementById("login-form");
     const password = document.getElementById("password");
+    const email = document.getElementById("email");
+    // Enter in the email box moves on to the password box.
+    if (email) {
+      email.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.isComposing) {
+          event.preventDefault();
+          password.focus();
+        }
+      });
+    }
     password.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && !event.isComposing) {
         event.preventDefault();

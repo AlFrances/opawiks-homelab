@@ -916,6 +916,7 @@ footer {
 
 .login-face input {
   width: 100%;
+  margin-bottom: 0.9rem;
   padding: 0.75rem 1rem;
   background: rgba(1, 4, 9, 0.6);
   color: var(--text);
@@ -926,7 +927,7 @@ footer {
 
 .login-message {
   min-height: 1.6em;
-  margin: 0.55rem 0 0.9rem;
+  margin: -0.35rem 0 0.9rem;
   color: var(--led-off);
   font-size: 0.9rem;
   font-weight: 600;
