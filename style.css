@@ -1275,3 +1275,37 @@ footer {
     justify-content: center;
   }
 }
+
+/* "Remember me" on the login page */
+.login-face .remember {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.1rem 0 0.4rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login-face .remember input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.25rem;
+  box-shadow: none;
+  accent-color: var(--current);
+  cursor: pointer;
+}
+
+.login-face .remember input:focus-visible {
+  outline: 2px solid var(--foam);
+  outline-offset: 2px;
+}
+
+.login-face .remember:has(input:checked) {
+  color: var(--text);
+}

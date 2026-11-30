@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/style.css?v=8">
+  <link rel="stylesheet" href="/style.css?v=9">
 </head>
 <body>
   <header class="site-header">
@@ -39,7 +39,7 @@
     // Enter moves to the next box, and in the last box it sends the form,
     // the same as clicking the button.
     const form = document.getElementById("login-form");
-    const boxes = [...form.querySelectorAll("input:not([type=hidden])")];
+    const boxes = [...form.querySelectorAll("input:not([type=hidden]):not([type=checkbox])")];
     boxes.forEach((box, index) => {
       box.addEventListener("keydown", (event) => {
         if (event.key !== "Enter" || event.isComposing) return;

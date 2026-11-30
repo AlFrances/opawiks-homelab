@@ -39,7 +39,8 @@ except ImportError:
 PORT = 8080
 MAX_TRIES = 10
 LOCK_SECONDS = 2 * 60
-SESSION_SECONDS = 12 * 60 * 60  # Longest a login lasts if nobody leaves the private pages
+SESSION_SECONDS = 12 * 60 * 60  # Longest a normal login lasts (it also ends when the browser closes)
+REMEMBER_SECONDS = 30 * 24 * 60 * 60  # How long "Remember me" keeps you logged in
 USE_HTTPS = False  # Set to True once the site runs on https://
 JELLYFIN_URL = "http://192.168.1.56:8096"  # Where Jellyfin runs
 
@@ -93,6 +94,7 @@ PROXMOX_TOKEN_FILE = SITE / "proxmox.token"  # Proxmox API token, never put on G
 NOTES_FILE = SITE / "notes.txt"  # Your dashboard notes
 ITERATIONS = 600_000
 COOKIE = "session"
+LAB_COOKIE = "homelab"  # Proves the passcode was entered during this browser visit
 MIN_PASSWORD = 10  # Shortest password a new account may use
 MAX_USERS = 200  # Stops anyone filling the database with fake accounts
 SIGNUPS_PER_HOUR = 5  # New accounts one IP address may create per hour
@@ -102,9 +104,8 @@ FOLDER_ACCESS = {"movies": "can_movies", "roms": "can_roms", "photos": "can_phot
 FOLDER_NAMES = {"movies": "Movies", "roms": "ROMs", "photos": "Photos", "services": "the dashboard"}
 
 data_lock = threading.Lock()
-sessions = {}  # login token -> {"expires": time, "user": user id}
 signups = {}  # IP address -> times it created an account
-unlocked = set()  # login tokens that also entered the homelab passcode
+unlocked = set()  # (login token, homelab token) pairs that entered the homelab passcode
 failures = {}  # IP address -> {"count", "last_try", "locked_until"}
 
 
@@ -188,6 +189,18 @@ def setup_database():
             can_photos BOOLEAN NOT NULL DEFAULT 0,
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             last_login DATETIME NULL
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+    """)
+    # Logins are kept in the database, so "Remember me" survives a server restart.
+    # Only a fingerprint of each token is stored, never the token itself.
+    db("""
+        CREATE TABLE IF NOT EXISTS sessions (
+            token_hash CHAR(64) PRIMARY KEY,
+            user_id INT NOT NULL,
+            expires_at DATETIME NOT NULL,
+            remember BOOLEAN NOT NULL DEFAULT 0,
+            INDEX (expires_at),
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
     """)
     has_admin = db("SELECT id FROM users WHERE is_admin = 1 LIMIT 1", one=True)
@@ -286,17 +299,23 @@ def tries_left(ip):
         return MAX_TRIES - record["count"] if record else MAX_TRIES
 
 
-def login_succeeded(ip, user_id):
+def token_hash(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def login_succeeded(ip, user_id, remember=False):
+    """Starts a login and gives back its token."""
     with data_lock:
         failures.pop(ip, None)
-        now = time.time()
-        for token, session in list(sessions.items()):
-            if session["expires"] <= now:
-                del sessions[token]
-                unlocked.discard(token)
-        token = secrets.token_urlsafe(32)
-        sessions[token] = {"expires": now + SESSION_SECONDS, "user": user_id}
-        return token
+    token = secrets.token_urlsafe(32)
+    seconds = REMEMBER_SECONDS if remember else SESSION_SECONDS
+    db("DELETE FROM sessions WHERE expires_at < NOW()")
+    db(
+        "INSERT INTO sessions (token_hash, user_id, expires_at, remember) "
+        "VALUES (%s, %s, NOW() + INTERVAL %s SECOND, %s)",
+        (token_hash(token), user_id, seconds, remember),
+    )
+    return token
 
 
 def format_wait(seconds):
@@ -436,26 +455,31 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def client_ip(self):
         return self.client_address[0]
 
-    def session_token(self):
+    def read_cookie(self, name):
         cookie = SimpleCookie()
         try:
             cookie.load(self.headers.get("Cookie", ""))
         except Exception:
             return None
-        return cookie[COOKIE].value if COOKIE in cookie else None
+        return cookie[name].value if name in cookie else None
+
+    def session_token(self):
+        return self.read_cookie(COOKIE)
 
     def current_user(self):
         """The logged-in account, read fresh so access changes apply straight away."""
         if hasattr(self, "_user"):
             return self._user
         token = self.session_token()
-        with data_lock:
-            session = sessions.get(token) if token else None
-            user_id = session["user"] if session and session["expires"] > time.time() else None
         user = None
-        if user_id:
+        if token:
             try:
-                user = get_user(user_id)
+                user = db(
+                    """SELECT u.id, u.email, u.name, u.is_admin, u.can_movies, u.can_roms, u.can_photos
+                       FROM sessions s JOIN users u ON u.id = s.user_id
+                       WHERE s.token_hash = %s AND s.expires_at > NOW()""",
+                    (token_hash(token),), one=True,
+                )
             except DatabaseError as error:
                 self.log_message("%s", error)
         self._user = user
@@ -466,29 +490,38 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def end_session(self):
         """Logs this visitor out, so coming back asks for the password again."""
-        with data_lock:
-            sessions.pop(self.session_token(), None)
-            unlocked.discard(self.session_token())
+        token = self.session_token()
+        if token:
+            try:
+                db("DELETE FROM sessions WHERE token_hash = %s", (token_hash(token),))
+            except DatabaseError as error:
+                self.log_message("%s", error)
+            with data_lock:
+                for pair in [pair for pair in unlocked if pair[0] == token]:
+                    unlocked.discard(pair)
         self._user = None
-        self.clear_cookie = bool(self.session_token())
+        self.clear_cookie = bool(token)
 
     def homelab_unlocked(self):
+        # The homelab cookie has no Max-Age, so closing the browser forgets it
+        # and the passcode is asked again, even with "Remember me".
+        pair = (self.session_token(), self.read_cookie(LAB_COOKIE))
         with data_lock:
-            return self.session_token() in unlocked
+            return all(pair) and pair in unlocked
 
-    def redirect(self, location, cookie=None):
+    def redirect(self, location, cookies=()):
         self.send_response(303)
         self.send_header("Location", location)
         self.send_header("Content-Length", "0")
-        if cookie:
+        for cookie in [cookies] if isinstance(cookies, str) else cookies:
             self.send_header("Set-Cookie", cookie)
         self.end_headers()
 
-    def cookie_text(self, value, max_age=None):
-        # With no Max-Age, the browser forgets the login when it closes.
+    def cookie_text(self, value, max_age=None, name=COOKIE):
+        # With no Max-Age, the browser forgets the cookie when it closes.
         age = "" if max_age is None else f"; Max-Age={max_age}"
         secure = "; Secure" if USE_HTTPS else ""
-        return f"{COOKIE}={value}; Path=/{age}; HttpOnly; SameSite=Lax{secure}"
+        return f"{name}={value}; Path=/{age}; HttpOnly; SameSite=Lax{secure}"
 
     def send_bytes(self, body, content_type):
         self.send_response(200)
@@ -609,6 +642,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             fields = (
                 field("email", "Email", "email", "username", focus=not values.get("email"))
                 + field("password", "Password", "password", "current-password", focus=bool(values.get("email")))
+                + '<label class="remember"><input type="checkbox" name="remember"'
+                + (" checked" if values.get("remember") else "")
+                + (" disabled" if blocked else "")
+                + '><span>Remember me for 30 days</span></label>'
             )
             switch = f'No account yet? <a href="/register{next_query}">Create one</a>'
 
@@ -821,14 +858,22 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         except DatabaseError as error:
             self.log_message("%s", error)
             self.send_form("login", 503, "Can't reach the account database right now. Try again in a minute.",
-                           next_path, {"email": email})
+                           next_path, {"email": email, "remember": form.get("remember") == "on"})
             return
+        remember = form.get("remember") == "on"
         if user_id:
-            self.redirect(next_path, self.cookie_text(login_succeeded(ip, user_id)))
+            try:
+                token = login_succeeded(ip, user_id, remember)
+            except DatabaseError as error:
+                self.log_message("%s", error)
+                self.send_form("login", 503, "Can't reach the account database right now. Try again in a minute.",
+                               next_path, {"email": email, "remember": form.get("remember") == "on"})
+                return
+            self.redirect(next_path, self.cookie_text(token, REMEMBER_SECONDS if remember else None))
         else:
             left = tries_left(ip)
             self.send_form("login", 401, f"Wrong email or password. {left} {'try' if left == 1 else 'tries'} left.",
-                           next_path, {"email": email})
+                           next_path, {"email": email, "remember": form.get("remember") == "on"})
 
     def handle_register(self):
         form = self.read_form()
@@ -881,7 +926,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
         count_signup(ip)
         # New accounts land on Home. Anything else waits until Frances opens it.
-        self.redirect("/", self.cookie_text(login_succeeded(ip, user["id"])))
+        try:
+            token = login_succeeded(ip, user["id"])
+        except DatabaseError:
+            self.redirect("/login")
+            return
+        self.redirect("/", self.cookie_text(token))
 
     def is_admin_unlocked(self):
         user = self.current_user()
@@ -914,12 +964,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 self.send_error(404)
                 return
             if action == "delete":
+                # Their logins go too, because sessions are linked to the account.
                 db("DELETE FROM users WHERE id = %s AND is_admin = 0", (user_id,))
-                with data_lock:
-                    for token, session in list(sessions.items()):
-                        if session["user"] == user_id:
-                            del sessions[token]
-                            unlocked.discard(token)
             elif action == "access":
                 flags = [bool(change.get(folder)) for folder in FOLDER_ACCESS]
                 db("UPDATE users SET can_movies = %s, can_roms = %s, can_photos = %s WHERE id = %s AND is_admin = 0",
@@ -954,10 +1000,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if not PASSCODE_FILE.is_file() or not use_try(ip):
             self.send_form("passcode", next_path=next_path)
         elif passcode and check_password(passcode, PASSCODE_FILE):
+            lab_token = secrets.token_urlsafe(24)
             with data_lock:
                 failures.pop(ip, None)
-                unlocked.add(self.session_token())
-            self.redirect(next_path)
+                unlocked.add((self.session_token(), lab_token))
+            self.redirect(next_path, self.cookie_text(lab_token, name=LAB_COOKIE))
         else:
             left = tries_left(ip)
             self.send_form("passcode", 401, f"Wrong passcode. {left} {'try' if left == 1 else 'tries'} left.", next_path)
