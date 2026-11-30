@@ -1177,3 +1177,31 @@ footer {
 [hidden] {
   display: none !important;
 }
+
+/* Name of whoever is logged in, in the menu */
+.nav-status {
+  gap: 0.4rem;
+  padding: 0.35rem 0.9rem 0.35rem 0.75rem;
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.nav-status-label {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.nav-status-name {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 700;
+}
+
+@media (max-width: 700px) {
+  .nav-status-label {
+    display: none;
+  }
+}

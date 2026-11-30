@@ -39,19 +39,40 @@ if (publicServices) {
     });
 }
 
-// When you're logged in, the menu shows that you are and Log out appears.
+// When you're logged in, the menu shows who you are and Log out appears.
 // Only the admin gets "Open dashboard". The collection drawers show who can
 // open what, so people with a new account know what's waiting for them.
+// Inner pages (dashboard, movies) already have Log out, so they only get the name.
+function makeStatus(session) {
+  const status = document.createElement("span");
+  status.className = "nav-status";
+  status.title = "Logged in";
+  const led = document.createElement("span");
+  led.className = "led is-on";
+  led.setAttribute("aria-hidden", "true");
+  const label = document.createElement("span");
+  label.className = "nav-status-label";
+  label.textContent = "Logged in as";
+  const name = document.createElement("strong");
+  name.className = "nav-status-name";
+  name.textContent = session.name || "you";
+  status.append(led, label, name);
+  return status;
+}
+
 const loginButton = document.querySelector(".nav-login");
-if (loginButton) {
+const pageLogout = document.querySelector('.site-header nav form[action="/logout"]');
+if (loginButton || pageLogout) {
   fetch("/session.json", { cache: "no-store" })
     .then((response) => (response.ok ? response.json() : {}))
     .then((session) => {
       if (!session.loggedIn) return;
-      const status = document.createElement("span");
-      status.className = "nav-status";
-      status.innerHTML = '<span class="led is-on" aria-hidden="true"></span>Logged in';
-      status.title = session.name || "";
+      const status = makeStatus(session);
+
+      if (!loginButton) {
+        pageLogout.before(status);
+        return;
+      }
 
       const form = document.createElement("form");
       form.method = "post";
