@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Services | Opawiks Homelab</title>
+  <meta name="robots" content="noindex">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrapper header-row">
+      <a class="logo" href="/">Opawiks Homelab</a>
+      <nav aria-label="Main">
+        <a href="/services/" aria-current="page">Services</a>
+        <a href="/roms/">ROMs</a>
+        <a href="/movies/">Movies</a>
+        <form method="post" action="/logout">
+          <button class="logout-button" type="submit">Log out</button>
+        </form>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrapper roms-page">
+    <h1>Services</h1>
+    <p class="roms-summary" id="service-summary">Checking services...</p>
+
+    <div class="service-grid" id="service-grid"></div>
+  </main>
+
+  <script>
+    // Asks the server which services are up, then draws a card for each.
+    // Clicking a card opens that service.
+    const grid = document.getElementById("service-grid");
+    const summary = document.getElementById("service-summary");
+
+    function show(services) {
+      grid.innerHTML = "";
+      for (const service of services) {
+        const card = document.createElement("a");
+        card.className = "service-card" + (service.up ? "" : " is-down");
+        card.href = service.link;
+        card.target = "_blank";
+        card.rel = "noopener";
+
+        const top = document.createElement("div");
+        top.className = "service-top";
+        const kind = document.createElement("span");
+        kind.className = "service-kind";
+        kind.textContent = service.kind;
+        const status = document.createElement("span");
+        status.className = "service-status";
+        status.textContent = service.up ? "Online" : "Offline";
+        top.append(kind, status);
+
+        const name = document.createElement("h2");
+        name.className = "service-name";
+        name.textContent = service.name;
+
+        const text = document.createElement("p");
+        text.textContent = service.description;
+
+        card.append(top, name, text);
+        if (service.extra) {
+          const extra = document.createElement("p");
+          extra.className = "service-extra";
+          extra.textContent = service.extra;
+          card.append(extra);
+        }
+        grid.append(card);
+      }
+      const up = services.filter((service) => service.up).length;
+      summary.textContent = `${up} of ${services.length} services online. Click one to open it.`;
+    }
+
+    function load() {
+      fetch("/services/api")
+        .then((response) => {
+          if (!response.ok) throw new Error();
+          return response.json();
+        })
+        .then(show)
+        .catch(() => {
+          summary.textContent = "Couldn't check the services. Try refreshing.";
+        });
+    }
+
+    load();
+    setInterval(load, 60000); // Check again every minute
+  </script>
+</body>
+</html>

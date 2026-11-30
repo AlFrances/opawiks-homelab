@@ -52,3 +52,38 @@ window.addEventListener("pageshow", (event) => {
     location.reload();
   }
 });
+
+// Shows the services as locked cards. The server only sends names here,
+// never the links, so visitors can see what runs but can't open anything.
+const publicServices = document.getElementById("public-services");
+if (publicServices) {
+  fetch("/services.json")
+    .then((response) => (response.ok ? response.json() : []))
+    .then((services) => {
+      for (const service of services) {
+        const card = document.createElement("div");
+        card.className = "service-card is-locked";
+
+        const top = document.createElement("div");
+        top.className = "service-top";
+        const kind = document.createElement("span");
+        kind.className = "service-kind";
+        kind.textContent = service.kind;
+        const lock = document.createElement("span");
+        lock.className = "service-status";
+        lock.textContent = "Private";
+        top.append(kind, lock);
+
+        const name = document.createElement("h3");
+        name.className = "service-name";
+        name.textContent = service.name;
+
+        const text = document.createElement("p");
+        text.textContent = service.description;
+
+        card.append(top, name, text);
+        publicServices.append(card);
+      }
+    })
+    .catch(() => {});
+}

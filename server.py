@@ -14,10 +14,13 @@ import os
 import posixpath
 import re
 import secrets
+import ssl
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from http.cookies import SimpleCookie
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
@@ -31,8 +34,32 @@ USE_HTTPS = False  # Set to True once the site runs on https://
 JELLYFIN_URL = "http://192.168.1.56:8096"  # Where Jellyfin runs
 
 # Only these can be opened. Everything else (like this file) gives a 404.
-PRIVATE_FOLDERS = {"roms", "photos", "movies"}
+PRIVATE_FOLDERS = {"roms", "photos", "movies", "services"}
 PUBLIC_FILES = {"main_page.html", "style.css", "main.js", "cv.pdf"}
+
+# The services shown on the site. Visitors only see the name, kind and
+# description. The links and status checks are only sent after logging in.
+#   link:  what opens when you click the card
+#   check: an address this server can reach to see if the service is up
+SERVICES = [
+    {"name": "Jellyfin", "kind": "Media", "description": "Movies and anime, streamed to any screen.",
+     "link": "http://jellyfin.home.arpa", "check": "http://192.168.1.56:8096/health"},
+    {"name": "RomM", "kind": "Games", "description": "Retro game library, playable in the browser.",
+     "link": "http://romm.home.arpa", "check": "http://192.168.1.57"},
+    {"name": "Vaultwarden", "kind": "Passwords", "description": "My own password manager.",
+     "link": "https://opawiks.tailea811d.ts.net", "check": "https://192.168.1.62:8000"},
+    {"name": "Actual Budget", "kind": "Finance", "description": "Budgeting and expense tracking.",
+     "link": "https://192.168.1.76:5006", "check": "https://192.168.1.76:5006"},
+    {"name": "Pi-hole", "kind": "Network", "description": "Blocks ads and names everything at home.",
+     "link": "http://pihole.home.arpa/admin", "check": "http://192.168.1.60/admin/"},
+    {"name": "Nginx Proxy Manager", "kind": "Network", "description": "Gives each service a proper name.",
+     "link": "http://192.168.1.61:81", "check": "http://192.168.1.61:81"},
+    {"name": "phpMyAdmin", "kind": "Database", "description": "MariaDB databases for my DAW projects.",
+     "link": "http://192.168.1.81/phpMyAdmin", "check": "http://192.168.1.81/phpMyAdmin/"},
+    {"name": "Proxmox", "kind": "Server", "description": "Runs every container on this list.",
+     "link": "https://192.168.1.2:8006", "check": "https://192.168.1.2:8006"},
+]
+STATUS_SECONDS = 30  # How long a status check is reused before checking again
 
 SITE = Path(__file__).resolve().parent
 HASH_FILE = SITE / "password.hash"
@@ -147,6 +174,54 @@ def jellyfin(path):
         return response.read(), response.headers.get("Content-Type", "")
 
 
+# Most homelab services use their own certificate, so the check accepts it.
+NO_VERIFY = ssl.create_default_context()
+NO_VERIFY.check_hostname = False
+NO_VERIFY.verify_mode = ssl.CERT_NONE
+status_cache = {"time": 0, "data": None}
+
+
+def is_up(url):
+    """True if the service answers at all, even with a login page or an error code."""
+    try:
+        urllib.request.urlopen(url, timeout=3, context=NO_VERIFY).close()
+        return True
+    except urllib.error.HTTPError:
+        return True
+    except Exception:
+        return False
+
+
+def service_status():
+    """Checks every service at the same time, and reuses the answer for a short while."""
+    with data_lock:
+        if status_cache["data"] and time.time() - status_cache["time"] < STATUS_SECONDS:
+            return status_cache["data"]
+    with ThreadPoolExecutor(max_workers=len(SERVICES)) as pool:
+        results = list(pool.map(lambda service: is_up(service["check"]), SERVICES))
+    extra = {}
+    try:
+        data, _ = jellyfin("/Items?IncludeItemTypes=Movie&Recursive=true&Limit=0")
+        count = json.loads(data).get("TotalRecordCount", 0)
+        extra["Jellyfin"] = f"{count} {'movie' if count == 1 else 'movies'}"
+    except Exception:
+        pass
+    data = [
+        {
+            "name": service["name"],
+            "kind": service["kind"],
+            "description": service["description"],
+            "link": service["link"],
+            "up": up,
+            "extra": extra.get(service["name"], ""),
+        }
+        for service, up in zip(SERVICES, results)
+    ]
+    with data_lock:
+        status_cache.update(time=time.time(), data=data)
+    return data
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(SITE), **kwargs)
@@ -245,6 +320,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_error(404)
         return None
 
+    def handle_services(self, path):
+        """The services dashboard. Returns the page to show, or None if already answered."""
+        if path in ("/services", "/services/"):
+            return "/services_page.html"
+        if path == "/services/api":
+            self.send_bytes(json.dumps(service_status()).encode(), "application/json")
+            return None
+        self.send_error(404)
+        return None
+
     def send_login(self, status=200, message="", next_path="/roms/"):
         wait = seconds_locked(self.client_ip())
         if wait:
@@ -291,10 +376,18 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 self.redirect("/login?next=" + quote(path, safe=""))
                 return False
             self.private_response = True
-            if path.strip("/").split("/")[0] == "movies":
+            folder = path.strip("/").split("/")[0]
+            if folder == "movies":
                 path = self.handle_movies(path)
-                if path is None:
-                    return False
+            elif folder == "services":
+                path = self.handle_services(path)
+            if path is None:
+                return False
+        elif path == "/services.json":
+            # Public list for the main page: names only, no links or addresses.
+            public = [{key: service[key] for key in ("name", "kind", "description")} for service in SERVICES]
+            self.send_bytes(json.dumps(public).encode(), "application/json")
+            return False
         elif path.lstrip("/") not in PUBLIC_FILES:
             self.send_error(404)
             return False

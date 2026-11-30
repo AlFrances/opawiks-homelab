@@ -645,7 +645,9 @@ footer {
   #hub .draw {
     animation: none;
   }
-  /* Movies page */
+}
+
+/* Movies page */
 .movie-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
@@ -688,4 +690,129 @@ footer {
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
+
+/* Services: locked cards on the main page, live cards on the dashboard */
+.services {
+  padding-block: 4rem;
+  border-top: 1px solid var(--line);
+}
+
+.services-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+.services-head p {
+  max-width: 34rem;
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+}
+
+.service-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+  gap: 1px;
+  margin-top: 1.5rem;
+  padding: 1px;
+  background: var(--line);
+}
+
+.service-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 1.25rem 1.4rem;
+  background: var(--surface);
+  border-top: 3px solid var(--accent);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.service-card p {
+  margin: 0.45rem 0 0;
+  font-size: 0.9375rem;
+}
+
+.service-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.service-kind {
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.service-status {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.service-status::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0.5rem currentColor;
+}
+
+.service-name {
+  font-size: 1.25rem;
+}
+
+.service-extra {
+  margin-top: auto !important;
+  padding-top: 0.9rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+a.service-card:hover {
+  background: var(--surface-hover);
+}
+
+a.service-card:hover .service-name {
+  color: var(--accent-bright);
+}
+
+a.service-card:focus-visible {
+  outline-offset: -3px;
+}
+
+.service-card.is-down {
+  border-top-color: var(--error);
+}
+
+.service-card.is-down .service-status {
+  color: var(--error);
+}
+
+/* Visitors see the cards, but can't open them */
+.service-card.is-locked {
+  border-top-color: var(--line);
+  cursor: default;
+  user-select: none;
+}
+
+.service-card.is-locked .service-status {
+  color: var(--locked);
+}
+
+.service-card.is-locked .service-status::before {
+  border-radius: 0;
+  box-shadow: none;
 }
