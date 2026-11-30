@@ -643,14 +643,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def send_no_access(self, folder):
         """Logged in, but not allowed in this part yet."""
-        user = self.current_user()
         page = (SITE / "notice.html").read_text(encoding="utf-8")
         texts = {
-            "{{title}}": f"No access to {FOLDER_NAMES.get(folder, 'this page')} yet",
-            "{{message}}": html.escape(
-                f"Your account ({user['email']}) is set up, but Frances hasn't opened "
-                f"{FOLDER_NAMES.get(folder, 'this page')} to you yet. Ask her and it'll work straight away."
-            ),
+            "{{title}}": f"No access to {FOLDER_NAMES.get(folder, 'this page')}",
+            "{{message}}": html.escape(f"You don't have access to {FOLDER_NAMES.get(folder, 'this page')}."),
         }
         for key, value in texts.items():
             page = page.replace(key, value)
