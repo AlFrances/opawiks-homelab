@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Log in | Opawiks Homelab</title>
+  <title>{{title}} | Opawiks Homelab</title>
   <meta name="robots" content="noindex">
   {{refresh}}
 
@@ -25,15 +25,15 @@
 
   <main class="wrapper login-page">
     <div class="login-card">
-      <form class="login-face" id="login-form" method="post" action="/login">
-        <span class="tape">Private area</span>
-        <h1>Log in</h1>
+      <form class="login-face" id="login-form" method="post" action="{{action}}">
+        <span class="tape">{{tag}}</span>
+        <h1>{{title}}</h1>
         <input type="hidden" name="next" value="{{next}}">
-        <label for="password">Password</label>
+        <label for="password">{{label}}</label>
         <input id="password" name="password" type="password" autocomplete="current-password" enterkeyhint="go" required autofocus {{disabled}}>
         <p class="login-message" role="alert">{{message}}</p>
-        <button class="button" type="submit" {{disabled}}>Log in</button>
-        <p class="login-hint">Press Enter to log in.</p>
+        <button class="button" type="submit" {{disabled}}>{{button}}</button>
+        <p class="login-hint">Press Enter to continue.</p>
       </form>
     </div>
   </main>

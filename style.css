@@ -199,6 +199,14 @@ p {
   border-radius: 999px;
 }
 
+.site-header nav .nav-logout {
+  padding: 0.45rem 1.05rem;
+  background: var(--glass-strong);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+}
+
 .site-header nav .nav-login:hover {
   background: #fff;
   color: var(--abyss);

@@ -3,6 +3,7 @@
 
 Start the site:       python3 server.py
 Change the password:  python3 server.py --set-password
+Set the homelab passcode (asked when opening the dashboard):  python3 server.py --set-passcode
 """
 import getpass
 import hashlib
@@ -75,6 +76,7 @@ STORAGE_NAMES = {
 
 SITE = Path(__file__).resolve().parent
 HASH_FILE = SITE / "password.hash"
+PASSCODE_FILE = SITE / "passcode.hash"  # Second passcode for the homelab dashboard
 JELLYFIN_KEY_FILE = SITE / "jellyfin.key"  # Jellyfin API key, never put on GitHub
 PROXMOX_TOKEN_FILE = SITE / "proxmox.token"  # Proxmox API token, never put on GitHub
 NOTES_FILE = SITE / "notes.txt"  # Your dashboard notes
@@ -83,6 +85,7 @@ COOKIE = "session"
 
 data_lock = threading.Lock()
 sessions = {}  # login token -> time it expires
+unlocked = set()  # login tokens that also entered the homelab passcode
 failures = {}  # IP address -> {"count", "last_try", "locked_until"}
 
 
@@ -92,8 +95,8 @@ def hash_password(password, salt=None, iterations=ITERATIONS):
     return f"{iterations}${salt}${digest}"
 
 
-def check_password(password):
-    saved = HASH_FILE.read_text().strip()
+def check_password(password, hash_file=HASH_FILE):
+    saved = hash_file.read_text().strip()
     iterations, salt, _ = saved.split("$")
     return hmac.compare_digest(hash_password(password, salt, int(iterations)), saved)
 
@@ -143,6 +146,7 @@ def login_succeeded(ip):
         for token, expires in list(sessions.items()):
             if expires <= now:
                 del sessions[token]
+                unlocked.discard(token)
         token = secrets.token_urlsafe(32)
         sessions[token] = now + SESSION_SECONDS
         return token
@@ -172,9 +176,14 @@ def is_private(path):
 
 
 def safe_next(value):
-    """After login, only go back to a private page on this site."""
+    """After login, go back to a private page on this site, or else Home."""
     path = clean_path(value or "")
-    return quote(path) if path and is_private(path) else "/services/"
+    return quote(path) if path and is_private(path) else "/"
+
+
+def needs_passcode(path):
+    """The homelab dashboard needs the second passcode too."""
+    return path.strip("/").split("/")[0] == "services"
 
 
 def jellyfin(path):
@@ -297,7 +306,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         """Logs this visitor out, so coming back asks for the password again."""
         with data_lock:
             sessions.pop(self.session_token(), None)
+            unlocked.discard(self.session_token())
         self.clear_cookie = bool(self.session_token())
+
+    def homelab_unlocked(self):
+        with data_lock:
+            return self.session_token() in unlocked
 
     def redirect(self, location, cookie=None):
         self.send_response(303)
@@ -373,15 +387,27 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_error(404)
         return None
 
-    def send_login(self, status=200, message="", next_path="/services/"):
+    def send_login(self, status=200, message="", next_path="/", passcode=False):
         wait = seconds_locked(self.client_ip())
         if wait:
             status = 429
             message = f"Too many tries. Try again in {format_wait(wait)}."
+        blocked = wait or (passcode and not PASSCODE_FILE.is_file())
+        if passcode and not PASSCODE_FILE.is_file():
+            message = "No passcode set yet. Run: python3 server.py --set-passcode"
+        texts = {
+            "{{tag}}": "Homelab" if passcode else "Private area",
+            "{{title}}": "Enter your homelab passcode" if passcode else "Log in",
+            "{{label}}": "Passcode" if passcode else "Password",
+            "{{action}}": "/passcode" if passcode else "/login",
+            "{{button}}": "Open dashboard" if passcode else "Log in",
+        }
         page = (SITE / "login.html").read_text(encoding="utf-8")
+        for key, value in texts.items():
+            page = page.replace(key, value)
         page = page.replace("{{message}}", html.escape(message))
         page = page.replace("{{next}}", html.escape(next_path, quote=True))
-        page = page.replace("{{disabled}}", "disabled" if wait else "")
+        page = page.replace("{{disabled}}", "disabled" if blocked else "")
         page = page.replace("{{refresh}}", f'<meta http-equiv="refresh" content="{wait}">' if wait else "")
         body = page.encode()
         self.private_response = True
@@ -406,6 +432,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 self.end_session()
             self.send_login(next_path=safe_next(query))
             return False
+        if path == "/passcode":
+            if not self.logged_in():
+                self.redirect("/login")
+                return False
+            query = parse_qs(urlsplit(self.path).query).get("next", [""])[0]
+            self.send_login(next_path=safe_next(query), passcode=True)
+            return False
         if path == "/":
             path = "/main_page.html"
         if path == "/main_page.html":
@@ -415,6 +448,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if is_private(path):
             if not self.logged_in():
                 self.redirect("/login?next=" + quote(path, safe=""))
+                return False
+            if needs_passcode(path) and not self.homelab_unlocked():
+                if path.rstrip("/") == "/services":
+                    self.redirect("/passcode?next=" + quote(path, safe=""))
+                else:
+                    self.send_error(403)
                 return False
             self.private_response = True
             folder = path.strip("/").split("/")[0]
@@ -452,9 +491,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         path = clean_path(self.path)
         if path == "/logout":
             self.end_session()
-            self.redirect("/")
+            self.redirect("/login")
         elif path == "/login":
             self.handle_login()
+        elif path == "/passcode":
+            self.handle_passcode()
         elif path == "/services/notes":
             self.save_notes()
         else:
@@ -463,7 +504,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def save_notes(self):
         """Saves the notes from the dashboard. Only works while logged in."""
         self.private_response = True
-        if not self.logged_in():
+        if not (self.logged_in() and self.homelab_unlocked()):
             self.send_error(401)
             return
         try:
@@ -506,6 +547,36 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             left = tries_left(ip)
             self.send_login(401, f"Wrong password. {left} {'try' if left == 1 else 'tries'} left.", next_path)
 
+    def handle_passcode(self):
+        """The second check before the homelab dashboard."""
+        if not self.logged_in():
+            self.redirect("/login")
+            return
+        try:
+            length = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            length = -1
+        if not 0 <= length <= 4096:
+            self.send_error(400)
+            return
+        form = parse_qs(self.rfile.read(length).decode("utf-8", "replace"))
+        passcode = form.get("password", [""])[0]
+        next_path = safe_next(form.get("next", [""])[0])
+        if not needs_passcode(next_path):
+            next_path = "/services/"
+        ip = self.client_ip()
+
+        if not PASSCODE_FILE.is_file() or not use_try(ip):
+            self.send_login(next_path=next_path, passcode=True)
+        elif passcode and check_password(passcode, PASSCODE_FILE):
+            with data_lock:
+                failures.pop(ip, None)
+                unlocked.add(self.session_token())
+            self.redirect(next_path)
+        else:
+            left = tries_left(ip)
+            self.send_login(401, f"Wrong passcode. {left} {'try' if left == 1 else 'tries'} left.", next_path, passcode=True)
+
 
 def set_password():
     password = getpass.getpass("New password: ")
@@ -514,6 +585,15 @@ def set_password():
     HASH_FILE.write_text(hash_password(password) + "\n")
     os.chmod(HASH_FILE, 0o600)
     print("Password changed. Restart the server to log everyone out.")
+
+
+def set_passcode():
+    passcode = getpass.getpass("New homelab passcode: ")
+    if not passcode or passcode != getpass.getpass("Repeat it: "):
+        sys.exit("The passcodes don't match, so nothing changed.")
+    PASSCODE_FILE.write_text(hash_password(passcode) + "\n")
+    os.chmod(PASSCODE_FILE, 0o600)
+    print("Homelab passcode set.")
 
 
 def main():
@@ -530,5 +610,7 @@ def main():
 if __name__ == "__main__":
     if "--set-password" in sys.argv:
         set_password()
+    elif "--set-passcode" in sys.argv:
+        set_passcode()
     else:
         main()

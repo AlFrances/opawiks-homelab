@@ -39,15 +39,27 @@ if (publicServices) {
     });
 }
 
-// When you're logged in, the menu button says "Dashboard" instead of "Log in".
+// When you're logged in, the menu shows Dashboard and Log out instead of Log in.
 const loginButton = document.querySelector(".nav-login");
 if (loginButton) {
   fetch("/session.json")
     .then((response) => (response.ok ? response.json() : {}))
     .then((session) => {
-      if (session.loggedIn) {
-        loginButton.textContent = "Dashboard";
-      }
+      if (!session.loggedIn) return;
+      const dashboard = document.createElement("a");
+      dashboard.href = "/services/";
+      dashboard.textContent = "Dashboard";
+
+      const form = document.createElement("form");
+      form.method = "post";
+      form.action = "/logout";
+      const button = document.createElement("button");
+      button.type = "submit";
+      button.className = "logout-button nav-logout";
+      button.textContent = "Log out";
+      form.append(button);
+
+      loginButton.replaceWith(dashboard, form);
     })
     .catch(() => {});
 }
