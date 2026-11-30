@@ -8,75 +8,98 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
+  <!-- The Opawiks mark, reused in the menu and the hero -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 24 24">
+      <circle cx="12" cy="6.5" r="2.6" fill="none" stroke="#8fd3ff" stroke-width="1.8"/>
+      <path d="M3.5 13.5c2.6 0 2.6-3 5.2-3s2.6 3 5.2 3 2.6-3 5.2-3" fill="none" stroke="#8fd3ff" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M3.5 18.5c2.6 0 2.6-3 5.2-3s2.6 3 5.2 3 2.6-3 5.2-3" fill="none" stroke="#8fd3ff" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/>
+    </symbol>
+  </svg>
+
   <header class="site-header">
     <div class="wrapper header-row">
-      <a class="logo" href="#top"><span class="led is-on" aria-hidden="true"></span>Opawiks</a>
+      <a class="logo" href="#top"><svg class="logo-mark" aria-hidden="true"><use href="#mark"/></svg>Opawiks</a>
       <nav aria-label="Main">
-        <a href="#about">About</a>
         <a href="#homelab">Homelab</a>
         <a href="#collections">Collections</a>
+        <a href="#about">About</a>
         <a class="nav-login" href="/services/">Log in</a>
       </nav>
     </div>
   </header>
 
   <main id="top">
-    <section class="hero">
-      <div class="wrapper hero-row">
-        <div class="hero-text">
-          <h1>Hi, I'm Frances.</h1>
-          <p>I'm studying web development and working in IT support in Palma. This site is my first real project, and it runs on my homelab: a Dell OptiPlex at home that serves my films, games, passwords and this page.</p>
-          <ul class="hero-facts" aria-label="Quick facts">
-            <li class="tape">DAW student</li>
-            <li class="tape">IT support</li>
-            <li class="tape">Palma de Mallorca</li>
-          </ul>
-          <div class="hero-actions">
-            <a class="button" href="#homelab">See the homelab</a>
-            <a class="button button-quiet" href="/cv.pdf" target="_blank" rel="noopener">View my CV</a>
-          </div>
-        </div>
+    <section class="hero wrapper" aria-labelledby="hero-title">
+      <!-- Lines from the logo out to each service tile -->
+      <svg class="hero-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path vector-effect="non-scaling-stroke" d="M45 22 C 32 22, 24 20, 13 20"/>
+        <path vector-effect="non-scaling-stroke" d="M45 24 C 34 28, 26 42, 17 42"/>
+        <path vector-effect="non-scaling-stroke" d="M45 26 C 30 40, 20 60, 9 62"/>
+        <path vector-effect="non-scaling-stroke" d="M55 22 C 68 22, 76 20, 87 20"/>
+        <path vector-effect="non-scaling-stroke" d="M55 24 C 66 28, 74 42, 83 42"/>
+        <path vector-effect="non-scaling-stroke" d="M55 26 C 70 40, 80 60, 91 62"/>
+      </svg>
 
-        <!-- A drawing of the real server and its drives -->
-        <div class="rack" role="img" aria-label="Drawing of the homelab: a Dell OptiPlex server with an NVMe drive and two 500 GB hard drives.">
-          <div class="unit unit-tall">
-            <span class="tape">opawiks</span>
-            <span class="unit-text"><strong>Dell OptiPlex 3080</strong><span class="unit-sub">Proxmox, 16 GB RAM</span></span>
-            <span class="vents"></span>
-            <span class="leds"><span class="led is-on"></span><span class="led is-on blink"></span></span>
-          </div>
-          <div class="unit">
-            <span class="tape">system</span>
-            <span class="unit-text"><strong>NVMe 256 GB</strong><span class="unit-sub">Containers</span></span>
-            <span class="vents"></span>
-            <span class="leds"><span class="led is-on blink"></span></span>
-          </div>
-          <div class="unit">
-            <span class="tape">storage</span>
-            <span class="unit-text"><strong>HDD 500 GB</strong><span class="unit-sub">Backups and games</span></span>
-            <span class="vents"></span>
-            <span class="leds"><span class="led is-on blink"></span></span>
-          </div>
-          <div class="unit">
-            <span class="tape">movies</span>
-            <span class="unit-text"><strong>HDD 500 GB</strong><span class="unit-sub">Films and anime</span></span>
-            <span class="vents"></span>
-            <span class="leds"><span class="led is-on blink"></span></span>
-          </div>
-          <div class="unit">
-            <span class="tape">spare</span>
-            <span class="unit-text"><strong>SSD 250 GB</strong><span class="unit-sub">Waiting for a job</span></span>
-            <span class="vents"></span>
-            <span class="leds"><span class="led"></span></span>
-          </div>
+      <div class="hero-tiles" aria-hidden="true">
+        <span class="tile" style="left: 13%; top: 20%">
+          <span class="tile-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg></span>Jellyfin
+        </span>
+        <span class="tile" style="left: 17%; top: 42%">
+          <span class="tile-icon"><svg viewBox="0 0 24 24"><path d="M7 9h10a4 4 0 0 1 4 4v1.5a2.5 2.5 0 0 1-4.6 1.4L15 14H9l-1.4 1.9A2.5 2.5 0 0 1 3 14.5V13a4 4 0 0 1 4-4z"/><path d="M8 11.5v2M7 12.5h2"/><path d="M15.5 12h.01M17 13.5h.01"/></svg></span>RomM
+        </span>
+        <span class="tile" style="left: 9%; top: 62%">
+          <span class="tile-icon"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/></svg></span>Vaultwarden
+        </span>
+        <span class="tile" style="left: 87%; top: 20%">
+          <span class="tile-icon"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>Pi-hole
+        </span>
+        <span class="tile" style="left: 83%; top: 42%">
+          <span class="tile-icon"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h2"/></svg></span>Actual Budget
+        </span>
+        <span class="tile" style="left: 91%; top: 62%">
+          <span class="tile-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg></span>MariaDB
+        </span>
+      </div>
+
+      <div class="hero-center">
+        <div class="hero-logo" aria-hidden="true"><svg><use href="#mark"/></svg></div>
+        <h1 id="hero-title">Hi, I'm Frances <span>and this is my homelab.</span></h1>
+        <p>I'm studying web development and working in IT support in Palma. Everything on this page runs on a Dell OptiPlex at home, including the website itself.</p>
+        <div class="hero-actions">
+          <a class="button" href="#homelab">See the homelab</a>
+          <a class="button button-quiet" href="/cv.pdf" target="_blank" rel="noopener">View my CV</a>
         </div>
       </div>
+
+      <div class="float-card card-left">
+        <h3>Built with</h3>
+        <ul>
+          <li><span class="led is-on"></span>Proxmox on a Dell OptiPlex</li>
+          <li><span class="led is-on"></span>8 containers</li>
+          <li><span class="led is-on"></span>Tailscale for remote access</li>
+          <li><span class="led is-on"></span>This site, in Python</li>
+        </ul>
+      </div>
+
+      <div class="float-card card-right">
+        <h3>Storage</h3>
+        <span class="big">1.5 TB</span>
+        <span class="small">across 4 drives</span>
+        <div class="mini-bar"><span style="width: 22%"></span></div>
+      </div>
     </section>
+
+    <ul class="facts" aria-label="Quick facts">
+      <li class="tape">DAW student</li>
+      <li class="tape">IT support</li>
+      <li class="tape">Palma de Mallorca</li>
+    </ul>
 
     <section class="section" id="homelab" aria-labelledby="homelab-title">
       <div class="wrapper">
@@ -96,17 +119,17 @@
         <h2 id="collections-title">My collections</h2>
         <div class="collections">
           <a class="drawer" href="/photos/">
-            <span class="tape">photos</span>
+            <span class="tape">Photos</span>
             <p>My photo collection, ready to view and download.</p>
             <span class="drawer-foot"><span><span class="led is-warn"></span>Password needed</span><strong>Open photos</strong></span>
           </a>
           <a class="drawer" href="/roms/">
-            <span class="tape">roms</span>
+            <span class="tape">ROMs</span>
             <p>My game library, sorted by console.</p>
             <span class="drawer-foot"><span><span class="led is-warn"></span>Password needed</span><strong>Open ROMs</strong></span>
           </a>
           <a class="drawer" href="/movies/">
-            <span class="tape">movies</span>
+            <span class="tape">Movies</span>
             <p>Films from my library, with posters, ready to watch.</p>
             <span class="drawer-foot"><span><span class="led is-warn"></span>Password needed</span><strong>Open movies</strong></span>
           </a>
