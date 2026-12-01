@@ -789,6 +789,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             query = parse_qs(urlsplit(self.path).query).get("next", [""])[0]
             self.send_form("passcode", next_path=safe_next(query))
             return False
+        # If Supabase sends Google logins back to the Site URL instead of /auth/callback,
+        # the code arrives on Home. Finish the login here too.
+        if path in ("/", "") and self.read_cookie("pkce") and (
+                "code=" in urlsplit(self.path).query or "error=" in urlsplit(self.path).query):
+            self.private_response = True
+            self.finish_google()
+            return False
         # The public pages. Each menu item has its own page.
         pages = {"/": "main_page.html", "/homelab": "homelab_page.html",
                  "/collections": "collections_page.html", "/about": "about_page.html"}
@@ -962,23 +969,26 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         # Come back to the same address the visitor is using (IP or home.arpa name)
         host = self.headers.get("Host", "")
         site = f"{'https' if USE_HTTPS else 'http'}://{host}" if host else settings["site"]
-        back = f"{site}/auth/callback?" + urlencode({"next": next_path})
+        # A plain address with no ?extras, so it always matches Supabase's Redirect URLs list.
+        # Where to go afterwards waits in a cookie instead.
+        back = f"{site}/auth/callback"
         target = f"{settings['url']}/auth/v1/authorize?" + urlencode({
             "provider": "google", "redirect_to": back,
             "code_challenge": challenge, "code_challenge_method": "s256",
         })
         # The verifier waits in a short-lived cookie until Google sends the visitor back
-        self.redirect(target, self.cookie_text(verifier, 600, name="pkce"))
+        self.redirect(target, [self.cookie_text(verifier, 600, name="pkce"),
+                               self.cookie_text(quote(next_path, safe=""), 600, name="pkce_next")])
 
     def finish_google(self):
         """Google (through Supabase) sends the visitor back here after logging in."""
         query = parse_qs(urlsplit(self.path).query)
         code = query.get("code", [""])[0]
-        next_path = safe_next(query.get("next", [""])[0])
+        next_path = safe_next(unquote(self.read_cookie("pkce_next") or ""))
         if needs_passcode(next_path):
             next_path = "/"
         verifier = self.read_cookie("pkce")
-        clear = self.cookie_text("", 0, name="pkce")
+        clear = [self.cookie_text("", 0, name="pkce"), self.cookie_text("", 0, name="pkce_next")]
         if query.get("error") or not code or not verifier:
             reason = query.get("error_description", ["Google login was cancelled or took too long."])[0]
             self.send_form("login", 400, f"{reason} Try again.")
@@ -994,7 +1004,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_form("login", 400, "Google login didn't work. Try again, or use your email and password.")
             return
         # Google logins are remembered for 30 days, like ticking "Remember me"
-        self.redirect(next_path, [self.cookie_text(token, REMEMBER_SECONDS), clear])
+        self.redirect(next_path, [self.cookie_text(token, REMEMBER_SECONDS), *clear])
 
     def handle_register(self):
         form = self.read_form()
