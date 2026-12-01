@@ -38,6 +38,8 @@ SESSION_SECONDS = 12 * 60 * 60  # Longest a normal login lasts (it also ends whe
 REMEMBER_SECONDS = 30 * 24 * 60 * 60  # How long "Remember me" keeps you logged in
 USE_HTTPS = False  # Set to True once the site runs on https://
 JELLYFIN_URL = "http://192.168.1.56:8096"  # Where Jellyfin runs
+ROMM_URL = "http://192.168.1.57"  # Where this server reaches RomM
+ROMM_LINK = "http://romm.home.arpa"  # Where your browser opens RomM
 
 # Only these can be opened. Everything else (like this file) gives a 404.
 PRIVATE_FOLDERS = {"roms", "photos", "movies", "services"}
@@ -85,6 +87,8 @@ SUPABASE_FILE = SITE / "supabase.json"  # How to reach Supabase, never put on Gi
 SESSIONS_FILE = SITE / "sessions.db"  # Who is logged in on this server, never put on GitHub
 PASSCODE_FILE = SITE / "passcode.hash"  # Second passcode for the homelab dashboard
 JELLYFIN_KEY_FILE = SITE / "jellyfin.key"  # Jellyfin API key, never put on GitHub
+ROMM_TOKEN_FILE = SITE / "romm.token"  # RomM read-only API token, never put on GitHub
+COVER_CACHE = SITE / "cover_cache"  # Game covers, saved once so RomM and LaunchBox aren't asked every time
 PROXMOX_TOKEN_FILE = SITE / "proxmox.token"  # Proxmox API token, never put on GitHub
 NOTES_FILE = SITE / "notes.txt"  # Your dashboard notes
 ITERATIONS = 600_000
@@ -412,6 +416,102 @@ def jellyfin(path):
         return response.read(), response.headers.get("Content-Type", "")
 
 
+def romm(path):
+    """Asks RomM for something with the read-only token. The token stays here on the server."""
+    token = ROMM_TOKEN_FILE.read_text().strip()
+    request = urllib.request.Request(ROMM_URL + path, headers={"Authorization": f"Bearer {token}"})
+    with urllib.request.urlopen(request, timeout=15) as response:
+        return response.read(), response.headers.get("Content-Type", "")
+
+
+romm_cache = {"time": 0, "data": None, "covers": {}}
+ROMM_SECONDS = 60  # How long the game list is reused before asking RomM again
+
+
+def romm_library():
+    """Every console and game in RomM, in the small shape the ROMs page needs."""
+    if romm_cache["data"] and time.time() - romm_cache["time"] < ROMM_SECONDS:
+        return romm_cache["data"]
+    platforms = json.loads(romm("/api/platforms")[0])
+    games, covers, offset = [], {}, 0
+    while True:
+        page = json.loads(romm(f"/api/roms?limit=500&offset={offset}")[0])
+        items = page.get("items", []) if isinstance(page, dict) else page
+        for rom in items:
+            covers[rom["id"]] = [rom.get("path_cover_small"), rom.get("path_cover_large"), rom.get("url_cover")]
+            games.append({
+                "id": rom["id"],
+                "name": rom.get("name") or rom.get("fs_name_no_ext") or rom.get("fs_name", ""),
+                "console": rom.get("platform_id"),
+                "size": rom.get("fs_size_bytes") or 0,
+                "regions": rom.get("regions") or [],
+                "cover": any(covers[rom["id"]]),
+            })
+        offset += len(items)
+        if not items or not isinstance(page, dict) or offset >= page.get("total", 0):
+            break
+    counts = {}
+    for game in games:
+        counts[game["console"]] = counts.get(game["console"], 0) + 1
+    consoles = sorted(
+        ({"id": p["id"], "name": p.get("custom_name") or p.get("display_name") or p.get("name", ""),
+          "count": counts[p["id"]]} for p in platforms if counts.get(p["id"])),
+        key=lambda console: console["name"].lower(),
+    )
+    games.sort(key=lambda game: game["name"].lower())
+    data = {"romm": ROMM_LINK, "consoles": consoles, "games": games}
+    romm_cache.update(time=time.time(), data=data, covers=covers)
+    return data
+
+
+def image_type(data):
+    """Works out what kind of picture some bytes are, so only real images are sent on."""
+    if data[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    return None
+
+
+def game_cover(rom_id):
+    """A game's cover: from the cache, from RomM, or from the LaunchBox address RomM gave."""
+    cached = COVER_CACHE / f"{rom_id}.img"
+    if cached.is_file():
+        data = cached.read_bytes()
+        return data, image_type(data)
+    if rom_id not in romm_cache["covers"]:
+        romm_library()
+    small, large, url = romm_cache["covers"].get(rom_id, [None, None, None])
+    for path in (small, large):
+        if not path:
+            continue
+        path = path.split("?")[0]
+        for full in ([path] if path.startswith("/") else ["/assets/romm/resources/" + path, "/" + path]):
+            try:
+                data, _ = romm(full)
+            except Exception:
+                continue
+            if image_type(data):
+                break
+        else:
+            continue
+        break
+    else:
+        data = None
+        if url and url.startswith("https://"):
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Opawiks"}), timeout=15) as response:
+                data = response.read(5_000_000)
+    if not data or not image_type(data):
+        return None, None
+    COVER_CACHE.mkdir(exist_ok=True)
+    cached.write_bytes(data)
+    return data, image_type(data)
+
+
 # Most homelab services use their own certificate, so the check accepts it.
 NO_VERIFY = ssl.create_default_context()
 NO_VERIFY.check_hostname = False
@@ -621,6 +721,30 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return None
         self.send_error(404)
         return None
+
+    def handle_roms(self, path):
+        """The ROMs page reads RomM. Returns the page to show, or None if already answered."""
+        if path in ("/roms", "/roms/"):
+            return "/roms_page.html"
+        try:
+            if path == "/roms/api":
+                self.send_bytes(json.dumps(romm_library()).encode(), "application/json")
+                return None
+            match = re.fullmatch(r"/roms/cover/(\d{1,9})", path)
+            if match:
+                data, content_type = game_cover(int(match.group(1)))
+                if not data:
+                    self.send_error(404)
+                    return None
+                self.send_bytes(data, content_type)
+                return None
+        except FileNotFoundError:
+            self.send_error(503, "No RomM token yet")
+            return None
+        except Exception:
+            self.send_error(502, "Couldn't reach RomM")
+            return None
+        return path  # Anything else in roms/ is a file on this server
 
     def handle_services(self, path):
         """The services dashboard. Returns the page to show, or None if already answered."""
@@ -838,10 +962,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.private_response = True
             if folder == "movies":
                 path = self.handle_movies(path)
-            elif folder == "roms" and path.rstrip("/") == "/roms":
-                # The ROMs page lives in the repo. Its game list (roms/roms-data.js)
-                # and the games themselves stay in the roms folder on the server.
-                path = "/roms_page.html"
+            elif folder == "roms":
+                path = self.handle_roms(path)
             elif folder == "services":
                 path = self.handle_services(path)
             if path is None:

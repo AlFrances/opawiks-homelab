@@ -10,3 +10,5 @@ login.email
 db.json
 supabase.json
 sessions.db
+romm.token
+cover_cache/
