@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Frances | Opawiks Homelab</title>
-  <meta name="description" content="Frances, IT support at W2M and DAW student in Palma, and the homelab that runs this site.">
+  <meta name="description" content="Frances, IT support at W2M and DAW student, and the homelab that runs this site.">
   <script>
     // Apply a saved light/dark choice before the page shows, so it never flashes.
     try { const theme = localStorage.getItem("theme"); if (theme) document.documentElement.dataset.theme = theme; } catch (error) {}
@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/style.css?v=14">
+  <link rel="stylesheet" href="/style.css?v=15">
 </head>
 <body>
   <!-- The Opawiks mark: a figure above two waves -->
@@ -46,10 +46,15 @@
   <main>
     <section class="wide hero hero-panel" aria-labelledby="hero-title">
       <svg class="hero-waves" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 C 240 20, 480 100, 720 60 S 1200 20, 1440 60"/><path d="M0 94 C 240 54, 480 134, 720 94 S 1200 54, 1440 94"/><path d="M0 128 C 240 88, 480 168, 720 128 S 1200 88, 1440 128"/><path d="M0 162 C 240 122, 480 202, 720 162 S 1200 122, 1440 162"/><path d="M0 196 C 240 156, 480 236, 720 196 S 1200 156, 1440 196"/><path d="M0 230 C 240 190, 480 270, 720 230 S 1200 190, 1440 230"/><path d="M0 264 C 240 224, 480 304, 720 264 S 1200 224, 1440 264"/><path d="M0 298 C 240 258, 480 338, 720 298 S 1200 258, 1440 298"/><path d="M0 332 C 240 292, 480 372, 720 332 S 1200 292, 1440 332"/><path d="M0 366 C 240 326, 480 406, 720 366 S 1200 326, 1440 366"/></svg>
-      <div class="hero-content hero-quiet">
-        <h1 id="hero-title">The Opawiks server room</h1>
-        <p class="hero-lead">A small homelab in Palma that runs everything from my movies to this website.</p>
-      </div>
+      <div class="hero-split">
+        <div class="hero-content hero-quiet">
+          <h1 id="hero-title">The Opawiks server room</h1>
+          <p class="hero-lead">A small homelab that runs everything from my movies to this website.</p>
+          <div class="hero-actions hero-actions-left">
+            <a class="pill pill-light" href="/homelab">See the homelab<span class="pill-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></a>
+            <a class="pill pill-glass" href="/about">About me</a>
+          </div>
+        </div>
 
       <div class="rack-scene">
         <div class="rack" role="img" aria-label="Drawing of a server rack with one unit for each service: Jellyfin, RomM, Vaultwarden, Actual Budget, Pi-hole, Nginx Proxy Manager, phpMyAdmin and Proxmox">
@@ -68,9 +73,6 @@
         </div>
       </div>
 
-      <div class="hero-actions hero-actions-center">
-        <a class="pill pill-light" href="/homelab">See the homelab<span class="pill-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></a>
-        <a class="pill pill-glass" href="/about">About me</a>
       </div>
 
       <div class="preview" role="img" aria-label="A preview of my homelab: the services it runs and its drives">
@@ -99,7 +101,7 @@
         <div><dt>services, each in its own container</dt><dd>8</dd></div>
         <div><dt>of storage</dt><dd>1.5 TB</dd></div>
         <div><dt>drives in one server</dt><dd>4</dd></div>
-        <div><dt>server, at home in Palma</dt><dd>1</dd></div>
+        <div><dt>server running it all</dt><dd>1</dd></div>
       </dl>
 
       <div class="bento-head">
@@ -163,7 +165,7 @@
 
   <footer class="site-footer">
     <div class="wrapper footer-row">
-      <span>© 2026 Frances. Built and hosted at home in Palma.</span>
+      <span>© 2026 Frances. Built and self-hosted by me.</span>
       <nav class="footer-links" aria-label="Elsewhere">
         <a href="https://github.com/AlFrances" target="_blank" rel="noopener">GitHub</a>
         <a href="https://www.linkedin.com/in/al-frances-doydoy" target="_blank" rel="noopener">LinkedIn</a>
@@ -171,6 +173,6 @@
       </nav>
     </div>
   </footer>
-  <script src="/main.js?v=14"></script>
+  <script src="/main.js?v=15"></script>
 </body>
 </html>
