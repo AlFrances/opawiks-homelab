@@ -12,9 +12,9 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/style.css?v=12">
+  <link rel="stylesheet" href="/style.css?v=13">
 </head>
 <body>
   <!-- The Opawiks mark: a figure above two waves -->
@@ -44,39 +44,103 @@
   </header>
 
   <main>
-    <section class="wrapper home-hero" aria-labelledby="hero-title">
-      <div>
-        <h1 id="hero-title">Hi, I'm Frances.</h1>
-        <p class="home-lead">I work in IT support at W2M and study web application development (DAW) in Palma. Outside work and class, I build and run my own homelab, including the server this website runs on.</p>
-        <div class="tag-row" role="list" aria-label="Skills">
-          <span class="tape" role="listitem">Linux</span><span class="tape" role="listitem">Proxmox</span><span class="tape" role="listitem">Networking</span><span class="tape" role="listitem">Python</span><span class="tape" role="listitem">HTML &amp; CSS</span><span class="tape" role="listitem">JavaScript</span><span class="tape" role="listitem">MariaDB</span>
-        </div>
+    <section class="wide hero hero-panel" aria-labelledby="hero-title">
+      <svg class="hero-waves" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 C 240 20, 480 100, 720 60 S 1200 20, 1440 60"/><path d="M0 94 C 240 54, 480 134, 720 94 S 1200 54, 1440 94"/><path d="M0 128 C 240 88, 480 168, 720 128 S 1200 88, 1440 128"/><path d="M0 162 C 240 122, 480 202, 720 162 S 1200 122, 1440 162"/><path d="M0 196 C 240 156, 480 236, 720 196 S 1200 156, 1440 196"/><path d="M0 230 C 240 190, 480 270, 720 230 S 1200 190, 1440 230"/><path d="M0 264 C 240 224, 480 304, 720 264 S 1200 224, 1440 264"/><path d="M0 298 C 240 258, 480 338, 720 298 S 1200 258, 1440 298"/><path d="M0 332 C 240 292, 480 372, 720 332 S 1200 292, 1440 332"/><path d="M0 366 C 240 326, 480 406, 720 366 S 1200 326, 1440 366"/></svg>
+      <div class="hero-content">
+        <a class="announce" href="/homelab"><span class="announce-tag">Live</span>8 services running at home in Palma</a>
+        <h1 id="hero-title">Hi, I'm Frances. <span>I build and run my own homelab.</span></h1>
+        <p class="hero-lead">IT support at W2M and web development student (DAW). Everything here, from the server to this website, is set up and written by me.</p>
         <div class="hero-actions">
-          <a class="button" href="/homelab">See the homelab</a>
-          <a class="button button-quiet" href="/about">About me</a>
+          <a class="pill pill-light" href="/homelab">See the homelab<span class="pill-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></a>
+          <a class="pill pill-glass" href="/about">About me</a>
         </div>
       </div>
 
-      <aside class="lab-card" aria-label="What runs on my homelab">
-        <div class="lab-card-head">
-          <strong>opawiks</strong>
-          <span>Proxmox VE server</span>
+      <div class="preview" role="img" aria-label="A preview of my homelab: the services it runs and its drives">
+        <div class="preview-bar" aria-hidden="true">
+          <span class="preview-dots"><span></span><span></span><span></span></span>
+          <span class="preview-url"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>opawiks.home.arpa</span>
+          <span class="preview-live">Live</span>
         </div>
-        <ul class="lab-list" id="lab-list"></ul>
-        <div class="lab-card-foot">
-          <span><strong>8</strong> containers</span>
-          <span><strong>1.5 TB</strong> storage</span>
+        <div class="preview-body" aria-hidden="true">
+          <div class="preview-side"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.7 3.1 2.5 3.5 5.2"/></svg></span></div>
+          <div class="preview-main">
+            <h2>Homelab overview</h2>
+            <p>Proxmox VE, one container per service</p>
+            <ul class="tile-grid" id="lab-list"></ul>
+          </div>
+          <div class="preview-aside">
+            <h3>Drives</h3>
+            <ul class="drive-list"><li>System<span class="tape">NVMe</span></li><li>Containers<span class="tape">NVMe</span></li><li>Backups and games<span class="tape">HDD</span></li><li>Movies<span class="tape">HDD</span></li><li>Spare<span class="tape">SSD</span></li></ul>
+          </div>
         </div>
-      </aside>
+      </div>
     </section>
 
-    <section class="wrapper site-map" aria-labelledby="map-title">
-      <h2 id="map-title">On this site</h2>
-      <ul class="site-map-list">
-        <li><a href="/homelab"><h3>Homelab</h3><p>The server, how it's set up and every service that runs on it.</p><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
-        <li><a href="/collections"><h3>Collections</h3><p>My photos, games and films, for people I've given access to.</p><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
-        <li><a href="/about"><h3>About me</h3><p>My work, my studies and how to reach me.</p><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
-      </ul>
+    <div class="wrapper">
+      <dl class="stats" aria-label="The homelab in numbers">
+        <div><dt>services, each in its own container</dt><dd>8</dd></div>
+        <div><dt>of storage</dt><dd>1.5 TB</dd></div>
+        <div><dt>drives in one server</dt><dd>4</dd></div>
+        <div><dt>server, at home in Palma</dt><dd>1</dd></div>
+      </dl>
+
+      <div class="bento-head">
+        <h2 id="bento-title">Built and hosted at home.</h2>
+        <p>A few of the things running on the server right now. Visitors can see them; only I can open them.</p>
+      </div>
+
+      <div class="bento" role="list" aria-labelledby="bento-title">
+        <article class="bento-card bento-ocean bento-tall" role="listitem">
+          <span class="bento-label">Jellyfin</span>
+          <h3>Movie night, on any screen.</h3>
+          <p>My films and anime, streamed around the house or anywhere over Tailscale.</p>
+          <div class="reel" aria-hidden="true"><span></span><span></span><span></span></div>
+        </article>
+        <article class="bento-card bento-sky" role="listitem">
+          <span class="bento-label">Pi-hole</span>
+          <h3>No ads on the whole network.</h3>
+          <p>Blocks ads for every device at home and gives each service its own name.</p>
+          <svg class="bento-art" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+        </article>
+        <article class="bento-card" role="listitem">
+          <span class="bento-label">Vaultwarden</span>
+          <h3>My own password manager.</h3>
+          <p>Self-hosted and only reachable through Tailscale.</p>
+          <svg class="bento-art" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/></svg>
+        </article>
+        <article class="bento-card" role="listitem">
+          <span class="bento-label">RomM</span>
+          <h3>Retro games in the browser.</h3>
+          <p>My game library, playable on my iPhone wherever I am.</p>
+          <svg class="bento-art" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="7" width="19" height="10" rx="5"/><path d="M7 10.5v3M5.5 12h3M15.5 11h.01M17.5 13h.01"/></svg>
+        </article>
+        <article class="bento-card bento-sky" role="listitem">
+          <span class="bento-label">Backups</span>
+          <h3>Saved every night.</h3>
+          <p>Proxmox backs up the containers to a separate drive while I sleep.</p>
+          <svg class="bento-art" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/></svg>
+        </article>
+        <article class="bento-card bento-ink bento-wide" role="listitem">
+          <span class="bento-label">This website</span>
+          <h3>Written from scratch.</h3>
+          <p>A Python server I wrote myself, with accounts stored in MariaDB, running in its own container.</p>
+          <div class="tag-row"><span class="tape">Python</span><span class="tape">MariaDB</span><span class="tape">HTML &amp; CSS</span><span class="tape">JavaScript</span></div>
+          <svg class="bento-art" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></svg>
+        </article>
+      </div>
+    </div>
+
+    <section class="wide cta-band" aria-labelledby="cta-title">
+      <svg class="hero-waves" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 C 240 20, 480 100, 720 60 S 1200 20, 1440 60"/><path d="M0 94 C 240 54, 480 134, 720 94 S 1200 54, 1440 94"/><path d="M0 128 C 240 88, 480 168, 720 128 S 1200 88, 1440 128"/><path d="M0 162 C 240 122, 480 202, 720 162 S 1200 122, 1440 162"/><path d="M0 196 C 240 156, 480 236, 720 196 S 1200 156, 1440 196"/><path d="M0 230 C 240 190, 480 270, 720 230 S 1200 190, 1440 230"/><path d="M0 264 C 240 224, 480 304, 720 264 S 1200 224, 1440 264"/><path d="M0 298 C 240 258, 480 338, 720 298 S 1200 258, 1440 298"/><path d="M0 332 C 240 292, 480 372, 720 332 S 1200 292, 1440 332"/><path d="M0 366 C 240 326, 480 406, 720 366 S 1200 326, 1440 366"/></svg>
+      <div>
+        <h2 id="cta-title">Curious how it all fits together?</h2>
+        <p>See every service on the homelab, or read more about my work and studies.</p>
+      </div>
+      <div class="hero-actions">
+        <a class="pill pill-light" href="/homelab">See the homelab<span class="pill-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></a>
+        <a class="pill pill-glass" href="/about">About me</a>
+      </div>
     </section>
   </main>
 
@@ -90,6 +154,6 @@
       </nav>
     </div>
   </footer>
-  <script src="/main.js?v=12"></script>
+  <script src="/main.js?v=13"></script>
 </body>
 </html>

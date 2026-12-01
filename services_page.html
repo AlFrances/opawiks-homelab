@@ -13,9 +13,9 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/style.css?v=12">
+  <link rel="stylesheet" href="/style.css?v=13">
 </head>
 <body>
   <!-- The Opawiks mark: a figure above two waves -->
@@ -47,13 +47,17 @@
     </div>
   </header>
 
-  <main class="wrapper page">
-    <div class="page-head">
+  <main class="page-private">
+  <section class="wide banner" aria-labelledby="page-title">
+    <svg class="hero-waves" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 C 240 20, 480 100, 720 60 S 1200 20, 1440 60"/><path d="M0 94 C 240 54, 480 134, 720 94 S 1200 54, 1440 94"/><path d="M0 128 C 240 88, 480 168, 720 128 S 1200 88, 1440 128"/><path d="M0 162 C 240 122, 480 202, 720 162 S 1200 122, 1440 162"/><path d="M0 196 C 240 156, 480 236, 720 196 S 1200 156, 1440 196"/><path d="M0 230 C 240 190, 480 270, 720 230 S 1200 190, 1440 230"/><path d="M0 264 C 240 224, 480 304, 720 264 S 1200 224, 1440 264"/><path d="M0 298 C 240 258, 480 338, 720 298 S 1200 258, 1440 298"/><path d="M0 332 C 240 292, 480 372, 720 332 S 1200 292, 1440 332"/><path d="M0 366 C 240 326, 480 406, 720 366 S 1200 326, 1440 366"/></svg>
+    <div class="banner-row">
       <div>
-        <h1>Dashboard</h1>
+        <h1 id="page-title">Dashboard</h1>
         <p id="service-summary">Checking your services...</p>
       </div>
     </div>
+  </section>
+  <div class="wrapper page-body">
 
     <div class="dashboard">
       <section aria-labelledby="services-title">
@@ -119,6 +123,7 @@
         <ul class="people-list" id="people-list"></ul>
       </div>
     </section>
+  </div>
   </main>
 
   <script>
@@ -391,6 +396,6 @@
     loadPeople();
     setInterval(loadServices, 60000); // Check again every minute
   </script>
-  <script src="/main.js?v=12"></script>
+  <script src="/main.js?v=13"></script>
 </body>
 </html>

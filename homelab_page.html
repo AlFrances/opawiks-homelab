@@ -12,9 +12,9 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/style.css?v=12">
+  <link rel="stylesheet" href="/style.css?v=13">
 </head>
 <body>
   <!-- The Opawiks mark: a figure above two waves -->
@@ -43,17 +43,23 @@
     </div>
   </header>
 
-  <main class="wrapper page">
-      <a class="back-link" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back to home</a>
-      <div class="page-head">
-        <div>
-          <h1>Homelab</h1>
-          <p>One Proxmox server at home runs everything below, each service in its own container. They're private: visitors can see what runs, but only I can open them.</p>
-        </div>
-        <a class="button" id="dashboard-button" href="/services/" hidden>Open my dashboard</a>
-      </div>
+  <main>
 
-      <dl class="spec" aria-label="The setup">
+  <section class="wide banner" aria-labelledby="page-title">
+    <svg class="hero-waves" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 C 240 20, 480 100, 720 60 S 1200 20, 1440 60"/><path d="M0 94 C 240 54, 480 134, 720 94 S 1200 54, 1440 94"/><path d="M0 128 C 240 88, 480 168, 720 128 S 1200 88, 1440 128"/><path d="M0 162 C 240 122, 480 202, 720 162 S 1200 122, 1440 162"/><path d="M0 196 C 240 156, 480 236, 720 196 S 1200 156, 1440 196"/><path d="M0 230 C 240 190, 480 270, 720 230 S 1200 190, 1440 230"/><path d="M0 264 C 240 224, 480 304, 720 264 S 1200 224, 1440 264"/><path d="M0 298 C 240 258, 480 338, 720 298 S 1200 258, 1440 298"/><path d="M0 332 C 240 292, 480 372, 720 332 S 1200 292, 1440 332"/><path d="M0 366 C 240 326, 480 406, 720 366 S 1200 326, 1440 366"/></svg>
+    <a class="back-link" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back to home</a>
+    <div class="banner-row">
+      <div>
+        <h1 id="page-title">Homelab</h1>
+        <p>One Proxmox server at home runs everything below, each service in its own container. They're private: visitors can see what runs, but only I can open them.</p>
+      </div>
+      <a class="button" id="dashboard-button" href="/services/" hidden>Open my dashboard</a>
+    </div>
+  </section>
+
+    <div class="wrapper page-body">
+
+      <dl class="spec spec-top" aria-label="The setup">
         <div><dt>Host</dt><dd>Proxmox VE</dd></div>
         <div><dt>Services</dt><dd>8 containers</dd></div>
         <div><dt>Storage</dt><dd>1.5 TB across 4 drives</dd></div>
@@ -62,6 +68,7 @@
 
       <h2 class="section-title">What runs on it</h2>
       <ul class="service-list" id="public-services" aria-label="Services on the homelab"></ul>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -74,6 +81,6 @@
       </nav>
     </div>
   </footer>
-  <script src="/main.js?v=12"></script>
+  <script src="/main.js?v=13"></script>
 </body>
 </html>

@@ -12,9 +12,9 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/style.css?v=12">
+  <link rel="stylesheet" href="/style.css?v=13">
 </head>
 <body>
   <!-- The Opawiks mark: a figure above two waves -->
@@ -43,15 +43,21 @@
     </div>
   </header>
 
-  <main class="wrapper page">
-      <a class="back-link" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back to home</a>
-      <div class="page-head">
-        <div>
-          <h1>Collections</h1>
-          <p>Photos, games and films from my own library. Each one opens for accounts I've given access to.</p>
-        </div>
-      </div>
+  <main>
 
+  <section class="wide banner" aria-labelledby="page-title">
+    <svg class="hero-waves" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 C 240 20, 480 100, 720 60 S 1200 20, 1440 60"/><path d="M0 94 C 240 54, 480 134, 720 94 S 1200 54, 1440 94"/><path d="M0 128 C 240 88, 480 168, 720 128 S 1200 88, 1440 128"/><path d="M0 162 C 240 122, 480 202, 720 162 S 1200 122, 1440 162"/><path d="M0 196 C 240 156, 480 236, 720 196 S 1200 156, 1440 196"/><path d="M0 230 C 240 190, 480 270, 720 230 S 1200 190, 1440 230"/><path d="M0 264 C 240 224, 480 304, 720 264 S 1200 224, 1440 264"/><path d="M0 298 C 240 258, 480 338, 720 298 S 1200 258, 1440 298"/><path d="M0 332 C 240 292, 480 372, 720 332 S 1200 292, 1440 332"/><path d="M0 366 C 240 326, 480 406, 720 366 S 1200 326, 1440 366"/></svg>
+    <a class="back-link" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back to home</a>
+    <div class="banner-row">
+      <div>
+        <h1 id="page-title">Collections</h1>
+        <p>Photos, games and films from my own library. Each one opens for accounts I've given access to.</p>
+      </div>
+      
+    </div>
+  </section>
+
+    <div class="wrapper page-body">
       <div class="collections">
         <a class="drawer" href="/photos/">
           <span class="drawer-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 15l-5-5-8 9"/></svg></span>
@@ -72,6 +78,7 @@
           <span class="drawer-foot"><span><span class="led is-warn"></span>Log in needed</span><strong>Open movies</strong></span>
         </a>
       </div>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -84,6 +91,6 @@
       </nav>
     </div>
   </footer>
-  <script src="/main.js?v=12"></script>
+  <script src="/main.js?v=13"></script>
 </body>
 </html>

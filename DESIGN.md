@@ -1,7 +1,9 @@
 # Opawiks Homelab: design rules
 
-A calm, product-style site: flat surfaces, thin borders, left-aligned layouts,
-one blue for actions. No glows, glass effects or gradients. Every colour and size
+A lively, product-style site built around **ocean panels**: big rounded blocks
+in a deep-blue gradient with thin wave lines (echoing the logo), set on a calm
+light or dark page. Pill buttons, large tight headlines, a bento grid of mixed
+cards. Ocean panels look the same in light and dark mode. Every colour and size
 lives as a token in `style.css`; pages use the token names, never raw values.
 
 ## Colour
@@ -19,6 +21,10 @@ lives as a token in `style.css`; pages use the token names, never raw values.
 | `--primary` | #1d64d8 | #2563eb | Filled buttons, the logo tile, bars, focus ring |
 | `--link` | #1a5cc8 | #7fb1ff | Text links and link-coloured labels |
 | `--primary-soft` | #e8f0fd | blue 14% | Selected toggles, icon tiles, focus glow |
+| `--ocean` | navy to blue gradient | slightly deeper | Hero, page banners, closing band, the Jellyfin card |
+| `--sky` / `--sky-text` | #e3eeff / #0b2d6b | #13254a / #cfe0ff | Light-blue bento cards |
+| `--ink` | #0b1526 | #131d2f | The dark bento card, preview sidebar |
+| Lime #c8f169 | same | same | Only the "Live" badge and live dots, never text on white |
 | `--ok` / `--warn` / `--bad` | green / amber / red | brighter versions | Only for status: online, waiting, offline, errors |
 
 Dark mode is chosen by the visitor's device first; the sun/moon button in the
@@ -27,11 +33,13 @@ least 4.5:1 contrast in both themes.
 
 ## Typography
 
-One family: **Geist** (Geist Mono only for commands and addresses in `code`).
+One family: **Manrope**, headings at weight 800 with tight letter spacing
+(−0.03 to −0.045em). Geist Mono only for commands and addresses in `code`.
 
 | Role | Size | Weight |
 |---|---|---|
-| Page title (h1) | 36–52px, fluid | 650 |
+| Hero headline | 42–84px, fluid, second line in light blue #8fc2ff | 800 |
+| Banner title (h1) | 40–68px, fluid | 800 |
 | Section title (h2) | 22px (17–18px inside the dashboard) | 650 |
 | Card title (h3) | 17–18px | 650 |
 | Lead text | 17–18px | 400 |
@@ -55,8 +63,13 @@ Headings use tight letter spacing (−0.025em). Lines stay under ~75 characters.
 
 ## Components
 
-- **Buttons**: `.button` (blue, the main action), `.button-quiet` (surface with a
-  border, secondary). 44px tall. Hover darkens; disabled is 50% opacity.
+- **Buttons**: all pill-shaped. `.button` (blue) and `.button-quiet` (outlined) on
+  the page; on ocean panels `.pill-light` (white, with a round arrow badge) and
+  `.pill-glass` (see-through). Hover darkens or lifts 1px; disabled is 50% opacity.
+- **Ocean panels**: `.hero-panel`, `.banner`, `.cta-band`. 28px radius (22px on
+  phones), wave lines from the shared `hero-waves` SVG.
+- **Bento grid**: 3 columns (2 on tablets, 1 on phones); cards in white, `--sky`,
+  `--ocean` or `--ink`, each with a label, a short headline and one sentence.
 - **Header**: sticky flat bar. Logo left; links, theme switch, then one blue button
   last (Log in, or Open dashboard for the admin). On phones the logo, switch and
   button sit on top and the links wrap underneath.
