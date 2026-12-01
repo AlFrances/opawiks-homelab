@@ -2167,3 +2167,185 @@ a.service-row:hover {
 .about-top {
   margin-top: 0;
 }
+
+/* ---------- Home hero: quiet title and the server rack drawing ---------- */
+.hero-quiet h1 {
+  margin-top: 0;
+  font-size: clamp(2rem, 4.2vw, 3.1rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+
+.hero-quiet .hero-lead {
+  max-width: 30rem;
+  margin-top: 0.9rem;
+  font-size: 1.0625rem;
+}
+
+.hero-actions-center {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 2.5rem;
+}
+
+.rack-scene {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-top: 3rem;
+}
+
+/* Soft glow on the "floor" under the rack */
+.rack-scene::after {
+  content: "";
+  position: absolute;
+  bottom: -1.5rem;
+  left: 50%;
+  z-index: -1;
+  width: min(34rem, 90%);
+  height: 4rem;
+  background: radial-gradient(closest-side, rgba(143, 194, 255, 0.35), transparent);
+  transform: translateX(-50%);
+}
+
+.rack {
+  width: min(100%, 27rem);
+  padding: 0.75rem 1rem 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  border: 1.5px solid rgba(173, 214, 255, 0.5);
+  border-radius: 16px 16px 6px 6px;
+  box-shadow: inset 0 0 0 6px rgba(173, 214, 255, 0.05);
+}
+
+.rack-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.25rem 0.65rem;
+  color: rgba(214, 232, 255, 0.75);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.rack-screws {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.rack-screws i,
+.rack-feet i {
+  display: block;
+  width: 0.4rem;
+  height: 0.4rem;
+  border: 1.5px solid rgba(173, 214, 255, 0.5);
+  border-radius: 50%;
+}
+
+.rack-units {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.5rem;
+  list-style: none;
+  border-left: 1.5px dashed rgba(173, 214, 255, 0.28);
+  border-right: 1.5px dashed rgba(173, 214, 255, 0.28);
+}
+
+.rack-unit {
+  display: grid;
+  grid-template-columns: auto minmax(0, auto) 1fr auto;
+  align-items: center;
+  gap: 0.7rem;
+  height: 2.35rem;
+  padding: 0 0.8rem;
+  background: rgba(7, 26, 61, 0.45);
+  border: 1px solid rgba(173, 214, 255, 0.32);
+  border-radius: 7px;
+  text-align: left;
+}
+
+.rack-led {
+  width: 0.45rem;
+  height: 0.45rem;
+  background: #c8f169;
+  border-radius: 50%;
+  box-shadow: 0 0 8px rgba(200, 241, 105, 0.8);
+}
+
+.rack-name {
+  overflow: hidden;
+  color: #eaf2ff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Air vents drawn as thin lines */
+.rack-vents {
+  justify-self: end;
+  width: 3.25rem;
+  height: 0.7rem;
+  background: repeating-linear-gradient(90deg, rgba(173, 214, 255, 0.28) 0 1.5px, transparent 1.5px 6px);
+  border-radius: 2px;
+}
+
+.rack-kind {
+  color: rgba(214, 232, 255, 0.6);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.rack-feet {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 -1rem;
+  padding: 0.5rem 1.25rem;
+  border-top: 1.5px solid rgba(173, 214, 255, 0.5);
+}
+
+.rack-feet i {
+  width: 1.75rem;
+  height: 0.35rem;
+  border-radius: 3px;
+}
+
+/* The status lights blink gently, each at its own moment */
+@media (prefers-reduced-motion: no-preference) {
+  .rack-led {
+    animation: blink 2.8s ease-in-out infinite;
+  }
+
+  .rack-unit:nth-child(2) .rack-led { animation-delay: 0.4s; }
+  .rack-unit:nth-child(3) .rack-led { animation-delay: 1.3s; }
+  .rack-unit:nth-child(4) .rack-led { animation-delay: 0.8s; }
+  .rack-unit:nth-child(5) .rack-led { animation-delay: 2.1s; }
+  .rack-unit:nth-child(6) .rack-led { animation-delay: 0.2s; }
+  .rack-unit:nth-child(7) .rack-led { animation-delay: 1.7s; }
+  .rack-unit:nth-child(8) .rack-led { animation-delay: 1s; }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    45% { opacity: 1; }
+    50% { opacity: 0.25; }
+    55% { opacity: 1; }
+  }
+
+  .rack-scene {
+    animation: rise 0.8s 0.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}
+
+@media (max-width: 640px) {
+  .rack-kind {
+    display: none;
+  }
+
+  .rack-unit {
+    grid-template-columns: auto minmax(0, auto) 1fr;
+  }
+}

@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/style.css?v=13">
+  <link rel="stylesheet" href="/style.css?v=14">
 </head>
 <body>
   <!-- The Opawiks mark: a figure above two waves -->
@@ -46,14 +46,31 @@
   <main>
     <section class="wide hero hero-panel" aria-labelledby="hero-title">
       <svg class="hero-waves" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 C 240 20, 480 100, 720 60 S 1200 20, 1440 60"/><path d="M0 94 C 240 54, 480 134, 720 94 S 1200 54, 1440 94"/><path d="M0 128 C 240 88, 480 168, 720 128 S 1200 88, 1440 128"/><path d="M0 162 C 240 122, 480 202, 720 162 S 1200 122, 1440 162"/><path d="M0 196 C 240 156, 480 236, 720 196 S 1200 156, 1440 196"/><path d="M0 230 C 240 190, 480 270, 720 230 S 1200 190, 1440 230"/><path d="M0 264 C 240 224, 480 304, 720 264 S 1200 224, 1440 264"/><path d="M0 298 C 240 258, 480 338, 720 298 S 1200 258, 1440 298"/><path d="M0 332 C 240 292, 480 372, 720 332 S 1200 292, 1440 332"/><path d="M0 366 C 240 326, 480 406, 720 366 S 1200 326, 1440 366"/></svg>
-      <div class="hero-content">
-        <a class="announce" href="/homelab"><span class="announce-tag">Live</span>8 services running at home in Palma</a>
-        <h1 id="hero-title">Hi, I'm Frances. <span>I build and run my own homelab.</span></h1>
-        <p class="hero-lead">IT support at W2M and web development student (DAW). Everything here, from the server to this website, is set up and written by me.</p>
-        <div class="hero-actions">
-          <a class="pill pill-light" href="/homelab">See the homelab<span class="pill-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></a>
-          <a class="pill pill-glass" href="/about">About me</a>
+      <div class="hero-content hero-quiet">
+        <h1 id="hero-title">The Opawiks server room</h1>
+        <p class="hero-lead">A small homelab in Palma that runs everything from my movies to this website.</p>
+      </div>
+
+      <div class="rack-scene">
+        <div class="rack" role="img" aria-label="Drawing of a server rack with one unit for each service: Jellyfin, RomM, Vaultwarden, Actual Budget, Pi-hole, Nginx Proxy Manager, phpMyAdmin and Proxmox">
+          <div class="rack-top" aria-hidden="true"><span>opawiks</span><span class="rack-screws"><i></i><i></i></span></div>
+          <ul class="rack-units" aria-hidden="true">
+            <li class="rack-unit"><span class="rack-led"></span><span class="rack-name">Jellyfin</span><span class="rack-vents"></span><span class="rack-kind">Media</span></li>
+            <li class="rack-unit"><span class="rack-led"></span><span class="rack-name">RomM</span><span class="rack-vents"></span><span class="rack-kind">Games</span></li>
+            <li class="rack-unit"><span class="rack-led"></span><span class="rack-name">Vaultwarden</span><span class="rack-vents"></span><span class="rack-kind">Passwords</span></li>
+            <li class="rack-unit"><span class="rack-led"></span><span class="rack-name">Actual Budget</span><span class="rack-vents"></span><span class="rack-kind">Finance</span></li>
+            <li class="rack-unit"><span class="rack-led"></span><span class="rack-name">Pi-hole</span><span class="rack-vents"></span><span class="rack-kind">Network</span></li>
+            <li class="rack-unit"><span class="rack-led"></span><span class="rack-name">Nginx Proxy Manager</span><span class="rack-vents"></span><span class="rack-kind">Network</span></li>
+            <li class="rack-unit"><span class="rack-led"></span><span class="rack-name">phpMyAdmin</span><span class="rack-vents"></span><span class="rack-kind">Database</span></li>
+            <li class="rack-unit"><span class="rack-led"></span><span class="rack-name">Proxmox</span><span class="rack-vents"></span><span class="rack-kind">Host</span></li>
+          </ul>
+          <div class="rack-feet" aria-hidden="true"><i></i><i></i></div>
         </div>
+      </div>
+
+      <div class="hero-actions hero-actions-center">
+        <a class="pill pill-light" href="/homelab">See the homelab<span class="pill-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></a>
+        <a class="pill pill-glass" href="/about">About me</a>
       </div>
 
       <div class="preview" role="img" aria-label="A preview of my homelab: the services it runs and its drives">
@@ -154,6 +171,6 @@
       </nav>
     </div>
   </footer>
-  <script src="/main.js?v=13"></script>
+  <script src="/main.js?v=14"></script>
 </body>
 </html>
