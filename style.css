@@ -3083,3 +3083,421 @@ a.service-row:hover {
     display: none;
   }
 }
+
+/* Continue with Google on the login and register pages */
+.google-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  min-height: 2.9rem;
+  padding: 0.55rem 1rem;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.975rem;
+  font-weight: 650;
+  text-decoration: none;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  transition: background 0.15s ease;
+}
+
+.google-button:hover {
+  background: var(--surface-2);
+}
+
+.google-button svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.or-line {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+  color: var(--text-3);
+  font-size: 0.8125rem;
+}
+
+.or-line::before,
+.or-line::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ---------- Dashboard: Users manager ---------- */
+.card-full {
+  grid-column: 1 / -1;
+}
+
+.users-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.users-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.users-tools input[type="search"] {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 0.5rem 0.8rem;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.filter-chips {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.filter-chip {
+  padding: 0.35rem 0.75rem;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.filter-chip[aria-pressed="true"] {
+  background: var(--primary-soft);
+  color: var(--link);
+  border-color: var(--primary);
+}
+
+.user-list {
+  max-height: 30rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.user-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.6rem 0.65rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.user-row:hover {
+  background: var(--surface-2);
+}
+
+.user-row[aria-current="true"] {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  background: linear-gradient(160deg, #3b7be0, #0d2f6e);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 750;
+  border-radius: 50%;
+}
+
+.presence {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--text-3);
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+}
+
+.presence.is-online {
+  background: var(--ok);
+}
+
+.user-text strong {
+  display: block;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-text span {
+  display: block;
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.role-badge {
+  padding: 0.15rem 0.6rem;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+.role-badge[data-role="admin"] {
+  background: var(--primary);
+  color: #fff;
+}
+
+.role-badge[data-role="family"] {
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+  color: var(--ok);
+}
+
+.role-badge[data-role="friend"] {
+  background: var(--primary-soft);
+  color: var(--link);
+}
+
+.role-badge[data-role="custom"] {
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
+  color: var(--warn);
+}
+
+.user-empty {
+  padding: 1rem 0.65rem;
+  color: var(--text-3);
+  font-size: 0.875rem;
+}
+
+/* The edit panel */
+.user-editor {
+  padding: 1.25rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.editor-empty {
+  color: var(--text-3);
+  font-size: 0.9375rem;
+}
+
+.user-editor h3 {
+  font-size: 1.2rem;
+}
+
+.editor-meta {
+  margin-top: 0.25rem;
+  color: var(--text-3);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.field-row-button {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+
+.field {
+  display: block;
+  margin-top: 1rem;
+}
+
+.field > span {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.field input,
+.field select {
+  display: block;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9375rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+}
+
+.field input:disabled,
+.field select:disabled {
+  opacity: 0.6;
+}
+
+.switches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.switches legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* One card per page with an on/off switch, like the reference */
+.switch-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.7rem 0.75rem;
+  background: var(--surface);
+  font-size: 0.9rem;
+  font-weight: 650;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.switch-card:has(input:checked) {
+  border-color: var(--primary);
+}
+
+.switch-icon {
+  display: grid;
+  place-items: center;
+  color: var(--link);
+}
+
+.switch-icon svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.switch-card input {
+  position: absolute;
+  opacity: 0;
+}
+
+.switch-card i {
+  position: relative;
+  width: 2.3rem;
+  height: 1.3rem;
+  margin-left: auto;
+  background: var(--border-strong);
+  border-radius: 999px;
+  transition: background 0.15s ease;
+}
+
+.switch-card i::after {
+  content: "";
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 1rem;
+  height: 1rem;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s ease;
+}
+
+.switch-card input:checked ~ i {
+  background: var(--primary);
+}
+
+.switch-card input:checked ~ i::after {
+  transform: translateX(1rem);
+}
+
+.switch-card input:focus-visible ~ i {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.switch-card:has(input:disabled) {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.editor-status {
+  min-height: 1.3em;
+  margin-top: 1rem;
+  color: var(--text-3);
+  font-size: 0.875rem;
+}
+
+.editor-status[data-tone="ok"] {
+  color: var(--ok);
+}
+
+.editor-status[data-tone="bad"] {
+  color: var(--bad);
+}
+
+.editor-save {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.editor-extra {
+  margin-top: 1.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.editor-extra .delete-button {
+  margin-top: 1rem;
+}
+
+@media (max-width: 1000px) {
+  .users-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .switches,
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+}

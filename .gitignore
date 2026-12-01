@@ -8,3 +8,5 @@ notes.txt
 passcode.hash
 login.email
 db.json
+supabase.json
+sessions.db

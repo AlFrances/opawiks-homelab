@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/style.css?v=16">
+  <link rel="stylesheet" href="/style.css?v=17">
 </head>
 <body class="app-body">
   <!-- The Opawiks mark: a figure above two waves -->
@@ -39,7 +39,7 @@
         <a href="#overview" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Dashboard</a>
         <a href="#services"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>Services</a>
         <a href="#storage"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg>Storage</a>
-        <a href="#people"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.7 3.1 2.5 3.5 5.2"/></svg>People</a>
+        <a href="#people"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.7 3.1 2.5 3.5 5.2"/></svg>Users</a>
         <a href="#links"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Quick links</a>
         <a href="#notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M14 4v5h5M8 13h8M8 17h5"/></svg>Notes</a>
 
@@ -79,7 +79,7 @@
       <dl class="kpis" aria-label="At a glance">
         <div class="kpi"><dt>Services online</dt><dd id="kpi-services">...</dd><span class="kpi-note" id="kpi-services-note"></span></div>
         <div class="kpi"><dt>Storage used</dt><dd id="kpi-storage">...</dd><span class="kpi-note" id="kpi-storage-note"></span></div>
-        <div class="kpi"><dt>Accounts</dt><dd id="kpi-people">...</dd><span class="kpi-note" id="kpi-people-note"></span></div>
+        <div class="kpi"><dt>Users</dt><dd id="kpi-people">...</dd><span class="kpi-note" id="kpi-people-note"></span></div>
         <div class="kpi"><dt>Movies in Jellyfin</dt><dd id="kpi-movies">...</dd><span class="kpi-note" id="kpi-movies-note"></span></div>
       </dl>
 
@@ -153,17 +153,85 @@
             </ul>
         </section>
 
-        <section class="card card-wide people" id="people" aria-labelledby="people-title">
+        <section class="card card-full users" id="people" aria-labelledby="people-title">
           <div class="card-head">
             <div>
-              <h2 id="people-title">People</h2>
+              <h2 id="people-title">Users</h2>
               <p id="people-note">Loading accounts...</p>
             </div>
+            <button class="chip-button" id="new-user" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New user</button>
           </div>
-          <ul class="people-list" id="people-list"></ul>
+
+          <div class="users-layout">
+            <div class="users-list-pane">
+              <div class="users-tools">
+                <input type="search" id="user-search" placeholder="Search by name or email" aria-label="Search users">
+                <div class="filter-chips" role="group" aria-label="Show">
+                  <button type="button" class="filter-chip" data-filter="all" aria-pressed="true">All</button>
+                  <button type="button" class="filter-chip" data-filter="online" aria-pressed="false">Online now</button>
+                  <button type="button" class="filter-chip" data-filter="waiting" aria-pressed="false">Waiting</button>
+                </div>
+              </div>
+              <ul class="user-list" id="people-list" aria-label="Accounts"></ul>
+            </div>
+
+            <form class="user-editor" id="user-editor" novalidate>
+              <p class="editor-empty" id="editor-empty">Pick someone on the left to change what they can open, or add a new user.</p>
+              <div id="editor-body" hidden>
+                <h3 id="editor-title">Edit user</h3>
+                <p class="editor-meta" id="editor-meta"></p>
+
+                <div class="field-row">
+                  <label class="field">
+                    <span>Name</span>
+                    <input id="edit-name" name="name" maxlength="100" autocomplete="off">
+                  </label>
+                  <label class="field">
+                    <span>Role</span>
+                    <select id="edit-role" name="role">
+                      <option value="visitor">Visitor: Home only</option>
+                      <option value="friend">Friend: Movies</option>
+                      <option value="family">Family: everything</option>
+                      <option value="custom">Custom: my own pick</option>
+                    </select>
+                  </label>
+                </div>
+
+                <label class="field" id="email-field" hidden>
+                  <span>Email</span>
+                  <input id="edit-email" type="email" autocomplete="off">
+                </label>
+                <label class="field" id="password-field" hidden>
+                  <span>Password (at least 10 characters)</span>
+                  <input id="edit-password" type="password" autocomplete="new-password">
+                </label>
+
+                <fieldset class="switches">
+                  <legend>Pages they can open</legend>
+                  <label class="switch-card"><span class="switch-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></span>Movies<input type="checkbox" role="switch" data-flag="can_movies"><i aria-hidden="true"></i></label>
+                  <label class="switch-card"><span class="switch-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="7" width="19" height="10" rx="5"/><path d="M7 10.5v3M5.5 12h3M15.5 11h.01M17.5 13h.01"/></svg></span>ROMs<input type="checkbox" role="switch" data-flag="can_roms"><i aria-hidden="true"></i></label>
+                  <label class="switch-card"><span class="switch-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 15l-5-5-8 9"/></svg></span>Photos<input type="checkbox" role="switch" data-flag="can_photos"><i aria-hidden="true"></i></label>
+                </fieldset>
+
+                <p class="editor-status" id="editor-status" role="status"></p>
+                <button class="button editor-save" id="editor-save" type="submit">Save changes</button>
+
+                <div class="editor-extra" id="editor-extra">
+                  <div class="field-row field-row-button">
+                    <label class="field">
+                      <span>New password for them</span>
+                      <input id="new-password" type="password" autocomplete="new-password" placeholder="At least 10 characters">
+                    </label>
+                    <button class="button button-quiet" id="set-password" type="button">Change password</button>
+                  </div>
+                  <button class="delete-button" id="delete-user" type="button">Delete account</button>
+                </div>
+              </div>
+            </form>
+          </div>
         </section>
 
-        <section class="card notes" id="notes" aria-labelledby="notes-title">
+        <section class="card card-full notes" id="notes" aria-labelledby="notes-title">
           <div class="card-head"><h2 id="notes-title">Notes</h2></div>
           <label class="panel-note" for="notes-box">Saved on the server, so they're the same on every device.</label>
           <textarea id="notes-box" spellcheck="true" placeholder="Things to remember, like what to set up next..."></textarea>
@@ -389,133 +457,242 @@
     });
 
 
-    // People: everyone with an account. New accounts only see Home until
-    // you tick what they may open. Changes save straight away.
-    const peopleList = document.getElementById("people-list");
-    const peopleNote = document.getElementById("people-note");
-    const folders = [["movies", "Movies", "can_movies"], ["roms", "ROMs", "can_roms"], ["photos", "Photos", "can_photos"]];
+    // Users: everyone with an account. Roles are shortcuts that tick the
+    // switches; change a switch yourself and the role becomes "Custom".
+    const ROLE_PAGES = {
+      visitor: { can_movies: false, can_roms: false, can_photos: false },
+      friend: { can_movies: true, can_roms: false, can_photos: false },
+      family: { can_movies: true, can_roms: true, can_photos: true },
+    };
+    const ROLE_NAMES = { admin: "Admin", visitor: "Visitor", friend: "Friend", family: "Family", custom: "Custom" };
+    const peopleList = $("people-list");
+    const peopleNote = $("people-note");
+    const switches = [...document.querySelectorAll(".switches input")];
+    let people = [];
+    let filter = "all";
+    let selected = null; // the person being edited, or "new"
 
-    function changePerson(body) {
+    function initials(name) {
+      return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join("") || "?";
+    }
+
+    function renderList() {
+      const text = $("user-search").value.trim().toLowerCase();
+      peopleList.innerHTML = "";
+      const shown = people.filter((person) => {
+        if (filter === "online" && !person.online) return false;
+        if (filter === "waiting" && (person.is_admin || person.can_movies || person.can_roms || person.can_photos)) return false;
+        return !text || person.name.toLowerCase().includes(text) || person.email.toLowerCase().includes(text);
+      });
+      for (const person of shown) {
+        const item = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "user-row";
+        if (selected && selected !== "new" && selected.id === person.id) button.setAttribute("aria-current", "true");
+        button.innerHTML =
+          '<span class="avatar"><span></span><i class="presence"></i></span>' +
+          '<span class="user-text"><strong></strong><span></span></span>' +
+          '<span class="role-badge"></span>';
+        button.querySelector(".avatar span").textContent = initials(person.name);
+        const presence = button.querySelector(".presence");
+        presence.classList.toggle("is-online", person.online);
+        presence.title = person.online ? "Online now" : "Offline";
+        button.querySelector("strong").textContent = person.me ? `${person.name} (you)` : person.name;
+        button.querySelector(".user-text span").textContent = person.online
+          ? `${person.email} · online now`
+          : `${person.email} · ${person.last_seen ? `last seen ${person.last_seen}` : "never logged in"}`;
+        const badge = button.querySelector(".role-badge");
+        const role = person.is_admin ? "admin" : person.role;
+        badge.textContent = ROLE_NAMES[role] || "Custom";
+        badge.dataset.role = role;
+        button.addEventListener("click", () => openEditor(person));
+        item.append(button);
+        peopleList.append(item);
+      }
+      if (!shown.length) {
+        const empty = document.createElement("li");
+        empty.className = "user-empty";
+        empty.textContent = people.length ? "Nobody matches that." : "No accounts yet.";
+        peopleList.append(empty);
+      }
+    }
+
+    function setSwitches(flags, locked) {
+      for (const box of switches) {
+        box.checked = Boolean(flags[box.dataset.flag]);
+        box.disabled = locked;
+      }
+    }
+
+    function roleFor(flags) {
+      return Object.keys(ROLE_PAGES).find((role) =>
+        Object.entries(ROLE_PAGES[role]).every(([flag, on]) => Boolean(flags[flag]) === on)) || "custom";
+    }
+
+    function currentFlags() {
+      return Object.fromEntries(switches.map((box) => [box.dataset.flag, box.checked]));
+    }
+
+    function status(text, tone = "") {
+      $("editor-status").textContent = text;
+      $("editor-status").dataset.tone = tone;
+    }
+
+    function openEditor(person) {
+      selected = person;
+      $("editor-empty").hidden = true;
+      $("editor-body").hidden = false;
+      const creating = person === "new";
+      const admin = !creating && (person.is_admin || person.me);
+      $("editor-title").textContent = creating ? "New user" : person.name;
+      $("editor-meta").textContent = creating
+        ? "They can log in straight away with this email and password, or with Google if it's a Gmail."
+        : admin
+          ? `${person.email}. Admin, sees everything. Admins are set in supabase.json.`
+          : `${person.email} · joined ${person.created_at.slice(0, 10)} · ${person.online ? "online now" : person.last_seen ? `last seen ${person.last_seen}` : "never logged in"}`;
+      $("email-field").hidden = !creating;
+      $("password-field").hidden = !creating;
+      $("editor-extra").hidden = creating || admin;
+      $("edit-name").value = creating ? "" : person.name;
+      $("edit-name").disabled = admin;
+      $("edit-role").disabled = admin;
+      $("editor-save").hidden = admin;
+      $("editor-save").textContent = creating ? "Create account" : "Save changes";
+      $("edit-email").value = "";
+      $("edit-password").value = "";
+      $("new-password").value = "";
+      resetDelete();
+      const flags = creating ? ROLE_PAGES.visitor : person.is_admin ? ROLE_PAGES.family : person;
+      setSwitches(flags, admin);
+      $("edit-role").value = creating ? "visitor" : admin ? "family" : roleFor(person);
+      status("");
+      renderList();
+      (creating ? $("edit-email") : $("edit-name")).focus();
+    }
+
+    // Picking a role ticks its switches; touching a switch makes it Custom
+    $("edit-role").addEventListener("change", () => {
+      const role = $("edit-role").value;
+      if (ROLE_PAGES[role]) setSwitches(ROLE_PAGES[role], false);
+    });
+    for (const box of switches) {
+      box.addEventListener("change", () => ($("edit-role").value = roleFor(currentFlags())));
+    }
+
+    function send(body) {
       return fetch("/services/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
-      }).then((response) => {
-        if (!response.ok) throw new Error();
+      }).then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.message || "Not saved. Check you're still logged in.");
+        return data;
       });
     }
 
-    function personRow(person) {
-      const row = document.createElement("li");
-      row.className = "person";
-
-      const who = document.createElement("div");
-      const name = document.createElement("span");
-      name.className = "person-name";
-      name.textContent = person.me ? `${person.name} (you)` : person.name;
-      const meta = document.createElement("span");
-      meta.className = "person-meta";
-      const seen = person.last_login ? `last seen ${person.last_login}` : "never logged in";
-      meta.textContent = `${person.email} · joined ${person.created_at.slice(0, 10)} · ${seen}`;
-      who.append(name, meta);
-      row.append(who);
-
-      if (person.is_admin) {
-        const full = document.createElement("span");
-        full.className = "person-full";
-        full.textContent = "Admin, sees everything";
-        row.append(full);
-        return row;
+    $("user-editor").addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!selected) return;
+      const body = { ...currentFlags(), name: $("edit-name").value };
+      if (selected === "new") {
+        Object.assign(body, { action: "create", email: $("edit-email").value, password: $("edit-password").value });
+      } else {
+        Object.assign(body, { action: "update", id: selected.id });
       }
+      status("Saving...");
+      $("editor-save").disabled = true;
+      send(body)
+        .then((data) => {
+          status(data.message || "Saved.", "ok");
+          const keep = selected === "new" ? null : selected.id;
+          return loadPeople(keep);
+        })
+        .catch((error) => status(error.message, "bad"))
+        .finally(() => ($("editor-save").disabled = false));
+    });
 
-      const access = document.createElement("div");
-      access.className = "person-access";
-      access.setAttribute("role", "group");
-      access.setAttribute("aria-label", `What ${person.name} can open`);
-      const boxes = {};
-      for (const [key, label, flag] of folders) {
-        const toggle = document.createElement("label");
-        toggle.className = "access-toggle";
-        const box = document.createElement("input");
-        box.type = "checkbox";
-        box.checked = person[flag];
-        boxes[key] = box;
-        const led = document.createElement("span");
-        led.setAttribute("aria-hidden", "true");
-        toggle.append(box, led, label);
-        access.append(toggle);
+    $("set-password").addEventListener("click", () => {
+      if (!selected || selected === "new") return;
+      status("Changing password...");
+      send({ action: "password", id: selected.id, password: $("new-password").value })
+        .then((data) => {
+          $("new-password").value = "";
+          status(data.message, "ok");
+        })
+        .catch((error) => status(error.message, "bad"));
+    });
 
-        const paint = () => (led.className = "led " + (box.checked ? "is-on" : "is-off"));
-        paint();
-        box.addEventListener("change", () => {
-          paint();
-          const body = { id: person.id, action: "access" };
-          for (const [name, item] of Object.entries(boxes)) body[name] = item.checked;
-          peopleNote.textContent = "Saving...";
-          changePerson(body)
-            .then(() => (peopleNote.textContent = `Saved. ${person.name} sees the change on their next click.`))
-            .catch(() => {
-              box.checked = !box.checked;
-              paint();
-              peopleNote.textContent = "Not saved. Check you're still logged in, then try again.";
-            });
-        });
+    // Delete asks twice on the button itself, so there's no pop-up
+    const deleteButton = $("delete-user");
+    let armTimer;
+    function resetDelete() {
+      clearTimeout(armTimer);
+      deleteButton.classList.remove("is-armed");
+      deleteButton.textContent = "Delete account";
+    }
+    deleteButton.addEventListener("click", () => {
+      if (!selected || selected === "new") return;
+      if (!deleteButton.classList.contains("is-armed")) {
+        deleteButton.classList.add("is-armed");
+        deleteButton.textContent = `Click again to delete ${selected.name}`;
+        armTimer = setTimeout(resetDelete, 4000);
+        return;
       }
-      row.append(access);
+      resetDelete();
+      send({ action: "delete", id: selected.id })
+        .then((data) => {
+          selected = null;
+          $("editor-body").hidden = true;
+          $("editor-empty").hidden = false;
+          $("editor-empty").textContent = data.message;
+          return loadPeople();
+        })
+        .catch((error) => status(error.message, "bad"));
+    });
 
-      // Delete asks twice on the button itself, so there's no pop-up.
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "delete-button";
-      remove.textContent = "Delete";
-      let armTimer;
-      remove.addEventListener("click", () => {
-        if (!remove.classList.contains("is-armed")) {
-          remove.classList.add("is-armed");
-          remove.textContent = "Click again to delete";
-          armTimer = setTimeout(() => {
-            remove.classList.remove("is-armed");
-            remove.textContent = "Delete";
-          }, 4000);
-          return;
-        }
-        clearTimeout(armTimer);
-        changePerson({ id: person.id, action: "delete" })
-          .then(() => {
-            row.remove();
-            peopleNote.textContent = `Deleted ${person.name}'s account.`;
-          })
-          .catch(() => (peopleNote.textContent = "Couldn't delete it. Refresh the page and try again."));
+    $("new-user").addEventListener("click", () => openEditor("new"));
+    $("user-search").addEventListener("input", renderList);
+    for (const chip of document.querySelectorAll(".filter-chip")) {
+      chip.addEventListener("click", () => {
+        filter = chip.dataset.filter;
+        for (const other of document.querySelectorAll(".filter-chip")) other.setAttribute("aria-pressed", String(other === chip));
+        renderList();
       });
-      row.append(remove);
-      return row;
     }
 
-    function loadPeople() {
-      fetch("/services/users")
+    function loadPeople(keepId) {
+      return fetch("/services/users", { cache: "no-store" })
         .then((response) => response.json())
         .then((data) => {
           if (data.error) {
             peopleNote.textContent = data.error;
             return;
           }
-          peopleList.innerHTML = "";
-          for (const person of data.users) peopleList.append(personRow(person));
-          const waiting = data.users.filter((p) => !p.is_admin && !p.can_movies && !p.can_roms && !p.can_photos).length;
-          $("kpi-people").textContent = data.users.length;
-          note("kpi-people-note", waiting ? "warn" : "ok", waiting ? `${waiting} waiting for access` : "Everyone sorted");
-          peopleNote.textContent = data.users.length === 1
-            ? "Nobody else has an account yet. People can create one from the login page."
-            : `${data.users.length} accounts. ${waiting} only see Home so far. Tick what someone may open.`;
+          people = data.users;
+          const online = people.filter((p) => p.online).length;
+          const waiting = people.filter((p) => !p.is_admin && !p.can_movies && !p.can_roms && !p.can_photos).length;
+          $("kpi-people").textContent = people.length;
+          note("kpi-people-note", waiting ? "warn" : "ok", `${online} online now${waiting ? `, ${waiting} waiting` : ""}`);
+          peopleNote.textContent = `${people.length} ${people.length === 1 ? "account" : "accounts"}, ${online} online now. ${waiting ? `${waiting} only see Home so far.` : ""}`;
+          if (keepId) {
+            const again = people.find((p) => p.id === keepId);
+            if (again) {
+              selected = again;
+              $("editor-meta").textContent = `${again.email} · joined ${again.created_at.slice(0, 10)} · ${again.online ? "online now" : again.last_seen ? `last seen ${again.last_seen}` : "never logged in"}`;
+              $("editor-title").textContent = again.name;
+            }
+          }
+          renderList();
         })
-        .catch(() => (peopleNote.textContent = "Couldn't load the accounts. Refresh the page to try again."));
+        .catch(() => (peopleNote.textContent = "Couldn't load the accounts. Press Refresh to try again."));
     }
-
 
     loadServices();
     loadStorage();
     loadPeople();
   </script>
-  <script src="/main.js?v=16"></script>
+  <script src="/main.js?v=17"></script>
 </body>
 </html>

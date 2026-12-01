@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/style.css?v=16">
+  <link rel="stylesheet" href="/style.css?v=17">
 </head>
 <body>
   <!-- The Opawiks mark: a figure above two waves -->
@@ -45,6 +45,7 @@
       <form class="login-face" id="login-form" method="post" action="{{action}}">
         <span class="tape">{{tag}}</span>
         <h1>{{title}}</h1>
+        {{google}}
         <input type="hidden" name="next" value="{{next}}">
         {{fields}}
         <p class="login-message" role="alert">{{message}}</p>
@@ -73,6 +74,6 @@
       });
     });
   </script>
-  <script src="/main.js?v=16"></script>
+  <script src="/main.js?v=17"></script>
 </body>
 </html>

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Runs the website. Accounts are kept in MariaDB (settings in db.json).
+"""Runs the website. Logins and accounts live in Supabase (settings in supabase.json).
 
 Start the site:       python3 server.py
-Create or update your admin account:  python3 server.py --set-password
 Set the homelab passcode (asked when opening the dashboard):  python3 server.py --set-passcode
 
-New people can create an account on /register. They only see the Home page
-until you tick what they may open in the People panel on your dashboard.
+People log in with email and password or with Google. New accounts only see
+the Home page until you switch pages on for them in Users on your dashboard.
+The emails listed under "admins" in supabase.json are admins automatically.
 """
 import getpass
 import hashlib
@@ -18,6 +18,7 @@ import os
 import posixpath
 import re
 import secrets
+import sqlite3
 import ssl
 import sys
 import threading
@@ -27,13 +28,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from http.cookies import SimpleCookie
 from pathlib import Path
-from urllib.parse import parse_qs, quote, unquote, urlsplit
-
-try:
-    import pymysql
-    import pymysql.cursors
-except ImportError:
-    pymysql = None
+from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit
 
 # Settings you can change
 PORT = 8080
@@ -86,9 +81,8 @@ STORAGE_NAMES = {
 }
 
 SITE = Path(__file__).resolve().parent
-HASH_FILE = SITE / "password.hash"  # Old single login, moved into the database on first start
-EMAIL_FILE = SITE / "login.email"  # Old single login email, moved into the database on first start
-DB_FILE = SITE / "db.json"  # How to reach MariaDB, never put on GitHub
+SUPABASE_FILE = SITE / "supabase.json"  # How to reach Supabase, never put on GitHub
+SESSIONS_FILE = SITE / "sessions.db"  # Who is logged in on this server, never put on GitHub
 PASSCODE_FILE = SITE / "passcode.hash"  # Second passcode for the homelab dashboard
 JELLYFIN_KEY_FILE = SITE / "jellyfin.key"  # Jellyfin API key, never put on GitHub
 PROXMOX_TOKEN_FILE = SITE / "proxmox.token"  # Proxmox API token, never put on GitHub
@@ -97,11 +91,19 @@ ITERATIONS = 600_000
 COOKIE = "session"
 LAB_COOKIE = "homelab"  # Proves the passcode was entered during this browser visit
 MIN_PASSWORD = 10  # Shortest password a new account may use
-MAX_USERS = 200  # Stops anyone filling the database with fake accounts
+ONLINE_SECONDS = 5 * 60  # Someone counts as "online now" if they used the site this recently
+PROFILE_SECONDS = 20  # How long a person's access is reused before asking Supabase again
 SIGNUPS_PER_HOUR = 5  # New accounts one IP address may create per hour
 
 # Which folder needs which permission. The dashboard (services) is admin only.
 FOLDER_ACCESS = {"movies": "can_movies", "roms": "can_roms", "photos": "can_photos"}
+
+# Ready-made roles. They only tick switches: change any switch and the role becomes "custom".
+ROLES = {
+    "visitor": {"can_movies": False, "can_roms": False, "can_photos": False},
+    "friend": {"can_movies": True, "can_roms": False, "can_photos": False},
+    "family": {"can_movies": True, "can_roms": True, "can_photos": True},
+}
 FOLDER_NAMES = {"movies": "Movies", "roms": "ROMs", "photos": "Photos", "services": "the dashboard"}
 
 data_lock = threading.Lock()
@@ -124,118 +126,117 @@ def verify_password(password, saved):
     return hmac.compare_digest(hash_password(password, salt, int(iterations)), saved)
 
 
-def check_password(password, hash_file=HASH_FILE):
+def check_password(password, hash_file):
     return verify_password(password, hash_file.read_text().strip())
 
 
-# A made-up hash, so a wrong email takes as long to check as a wrong password
-DUMMY_HASH = hash_password(secrets.token_hex(8))
 
 
-# ---------- Accounts in MariaDB ----------
+# ---------- Accounts in Supabase ----------
 
-class DatabaseError(Exception):
-    pass
-
-
-def db_settings():
-    if pymysql is None:
-        raise DatabaseError("pymysql isn't installed. Run: apt install -y python3-pymysql")
-    if not DB_FILE.is_file():
-        raise DatabaseError("No db.json yet, so the site can't reach MariaDB.")
-    return json.loads(DB_FILE.read_text())
+class AccountError(Exception):
+    """Something went wrong talking to Supabase. The message is safe to show."""
 
 
-def db(sql, args=(), one=False):
-    """Runs one query and gives back the rows (or one row)."""
-    settings = db_settings()
+def supabase_settings():
+    if not SUPABASE_FILE.is_file():
+        raise AccountError("No supabase.json yet, so the site can't reach Supabase.")
+    settings = json.loads(SUPABASE_FILE.read_text())
+    settings["url"] = settings["url"].rstrip("/")
+    settings["site"] = settings.get("site", "").rstrip("/")
+    settings["admins"] = [email.strip().lower() for email in settings.get("admins", [])]
+    return settings
+
+
+def supabase(method, path, body=None, secret=True, prefer=None):
+    """One call to Supabase. Gives back the answer as Python data."""
+    settings = supabase_settings()
+    key = settings["secret_key"] if secret else settings["publishable_key"]
+    headers = {"apikey": key, "Content-Type": "application/json", "Accept": "application/json"}
+    if key.startswith("eyJ"):  # Older Supabase keys are also sent this way
+        headers["Authorization"] = f"Bearer {key}"
+    if prefer:
+        headers["Prefer"] = prefer
+    data = json.dumps(body).encode() if body is not None else None
+    request = urllib.request.Request(settings["url"] + path, data=data, headers=headers, method=method)
     try:
-        connection = pymysql.connect(
-            host=settings["host"],
-            port=int(settings.get("port", 3306)),
-            user=settings["user"],
-            password=settings["password"],
-            database=settings["database"],
-            charset="utf8mb4",
-            cursorclass=pymysql.cursors.DictCursor,
-            autocommit=True,
-            connect_timeout=5,
-        )
-    except pymysql.MySQLError as error:
-        raise DatabaseError(f"Couldn't reach MariaDB: {error}") from error
+        with urllib.request.urlopen(request, timeout=10) as response:
+            text = response.read().decode()
+            return json.loads(text) if text else None
+    except urllib.error.HTTPError as error:
+        try:
+            detail = json.loads(error.read().decode())
+        except Exception:
+            detail = {}
+        message = (detail.get("msg") or detail.get("error_description") or detail.get("message")
+                   or detail.get("error") or f"Supabase answered {error.code}")
+        raise AccountError(str(message)) from error
+    except (urllib.error.URLError, TimeoutError, OSError) as error:
+        raise AccountError("Can't reach Supabase right now. Try again in a minute.") from error
+
+
+def clean_profile(row):
+    if not row:
+        return None
+    for key in ("is_admin", "can_movies", "can_roms", "can_photos"):
+        row[key] = bool(row.get(key))
+    return row
+
+
+profile_cache = {}  # user id -> (time read, profile)
+
+
+def get_profile(user_id, fresh=False):
+    with data_lock:
+        cached = profile_cache.get(user_id)
+    if cached and not fresh and time.time() - cached[0] < PROFILE_SECONDS:
+        return cached[1]
+    rows = supabase("GET", f"/rest/v1/profiles?id=eq.{quote(user_id)}&select=*")
+    profile = clean_profile(rows[0]) if rows else None
+    with data_lock:
+        profile_cache[user_id] = (time.time(), profile)
+    return profile
+
+
+def forget_profile(user_id):
+    with data_lock:
+        profile_cache.pop(user_id, None)
+
+
+def profile_for(user, name=""):
+    """Makes sure a Supabase login has a row in profiles, and keeps admins as admins."""
+    profile = get_profile(user["id"], fresh=True)
+    email = (user.get("email") or "").lower()
+    admin = email in supabase_settings()["admins"]
+    if profile:
+        if admin and not profile["is_admin"]:
+            update_profile(user["id"], {"is_admin": True, "role": "admin", "can_movies": True,
+                                        "can_roms": True, "can_photos": True})
+            profile = get_profile(user["id"], fresh=True)
+        return profile
+    meta = user.get("user_metadata") or {}
+    name = (name or meta.get("name") or meta.get("full_name") or email.split("@")[0]).strip()[:100]
+    row = {"id": user["id"], "email": email, "name": name, "role": "admin" if admin else "visitor",
+           "is_admin": admin, "can_movies": admin, "can_roms": admin, "can_photos": admin}
+    supabase("POST", "/rest/v1/profiles", row, prefer="resolution=merge-duplicates,return=representation")
+    return get_profile(user["id"], fresh=True)
+
+
+def update_profile(user_id, changes):
+    supabase("PATCH", f"/rest/v1/profiles?id=eq.{quote(user_id)}", changes, prefer="return=minimal")
+    forget_profile(user_id)
+
+
+def password_login(email, password):
+    """The Supabase user for this email and password, or None if either is wrong."""
     try:
-        with connection.cursor() as cursor:
-            cursor.execute(sql, args)
-            rows = cursor.fetchall()
-            return (rows[0] if rows else None) if one else rows
-    except pymysql.err.IntegrityError:
+        answer = supabase("POST", "/auth/v1/token?grant_type=password",
+                          {"email": email.strip().lower(), "password": password}, secret=False)
+    except AccountError as error:
+        if "invalid" in str(error).lower() or "credentials" in str(error).lower():
+            return None
         raise
-    except pymysql.MySQLError as error:
-        raise DatabaseError(f"MariaDB said no: {error}") from error
-    finally:
-        connection.close()
-
-
-def setup_database():
-    """Makes the users table if it isn't there, and moves the old login into it."""
-    db("""
-        CREATE TABLE IF NOT EXISTS users (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            email VARCHAR(255) NOT NULL UNIQUE,
-            name VARCHAR(100) NOT NULL,
-            password_hash VARCHAR(255) NOT NULL,
-            is_admin BOOLEAN NOT NULL DEFAULT 0,
-            can_movies BOOLEAN NOT NULL DEFAULT 0,
-            can_roms BOOLEAN NOT NULL DEFAULT 0,
-            can_photos BOOLEAN NOT NULL DEFAULT 0,
-            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            last_login DATETIME NULL
-        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
-    """)
-    # Logins are kept in the database, so "Remember me" survives a server restart.
-    # Only a fingerprint of each token is stored, never the token itself.
-    db("""
-        CREATE TABLE IF NOT EXISTS sessions (
-            token_hash CHAR(64) PRIMARY KEY,
-            user_id INT NOT NULL,
-            expires_at DATETIME NOT NULL,
-            remember BOOLEAN NOT NULL DEFAULT 0,
-            INDEX (expires_at),
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
-    """)
-    has_admin = db("SELECT id FROM users WHERE is_admin = 1 LIMIT 1", one=True)
-    if not has_admin and EMAIL_FILE.is_file() and HASH_FILE.is_file():
-        email = EMAIL_FILE.read_text().strip().lower()
-        save_admin(email, email.split("@")[0].capitalize(), HASH_FILE.read_text().strip())
-        print(f"Moved your login ({email}) into the database. You can delete login.email and password.hash.")
-
-
-def save_admin(email, name, password_hash):
-    db(
-        """INSERT INTO users (email, name, password_hash, is_admin, can_movies, can_roms, can_photos)
-           VALUES (%s, %s, %s, 1, 1, 1, 1)
-           ON DUPLICATE KEY UPDATE name = VALUES(name), password_hash = VALUES(password_hash),
-               is_admin = 1, can_movies = 1, can_roms = 1, can_photos = 1""",
-        (email, name, password_hash),
-    )
-
-
-def get_user(user_id):
-    return db(
-        "SELECT id, email, name, is_admin, can_movies, can_roms, can_photos FROM users WHERE id = %s",
-        (user_id,), one=True,
-    )
-
-
-def find_login(email, password):
-    """The account for this email and password, or None if either is wrong."""
-    user = db("SELECT id, password_hash FROM users WHERE email = %s", (email.strip().lower(),), one=True)
-    saved = user["password_hash"] if user else DUMMY_HASH
-    if verify_password(password, saved) and user:
-        db("UPDATE users SET last_login = NOW() WHERE id = %s", (user["id"],))
-        return user["id"]
-    return None
+    return answer.get("user")
 
 
 def can_open(user, folder):
@@ -244,6 +245,54 @@ def can_open(user, folder):
     if user["is_admin"]:
         return True
     return bool(user.get(FOLDER_ACCESS.get(folder, ""), False))
+
+
+# ---------- Who is logged in on this server (a small local file) ----------
+
+def sessions_db():
+    connection = sqlite3.connect(SESSIONS_FILE, timeout=5)
+    connection.execute(
+        "CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, "
+        "expires REAL NOT NULL, remember INTEGER NOT NULL DEFAULT 0)"
+    )
+    return connection
+
+
+def session_user_id(token):
+    with sessions_db() as connection:
+        row = connection.execute("SELECT user_id FROM sessions WHERE token_hash = ? AND expires > ?",
+                                 (token_hash(token), time.time())).fetchone()
+    return row[0] if row else None
+
+
+def end_sessions_of(user_id):
+    with sessions_db() as connection:
+        connection.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+
+
+last_seen_written = {}  # user id -> when last_seen was last saved
+
+
+def mark_seen(user_id):
+    """Saves when someone last used the site, at most once a minute each."""
+    now = time.time()
+    with data_lock:
+        if now - last_seen_written.get(user_id, 0) < 60:
+            return
+        last_seen_written[user_id] = now
+    try:
+        supabase("PATCH", f"/rest/v1/profiles?id=eq.{quote(user_id)}",
+                 {"last_seen": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now))}, prefer="return=minimal")
+    except AccountError:
+        pass
+
+
+def pkce_pair():
+    """The secret pair Google login uses to prove the answer comes back to us."""
+    verifier = secrets.token_urlsafe(48)
+    import base64
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    return verifier, challenge
 
 
 EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
@@ -310,12 +359,11 @@ def login_succeeded(ip, user_id, remember=False):
         failures.pop(ip, None)
     token = secrets.token_urlsafe(32)
     seconds = REMEMBER_SECONDS if remember else SESSION_SECONDS
-    db("DELETE FROM sessions WHERE expires_at < NOW()")
-    db(
-        "INSERT INTO sessions (token_hash, user_id, expires_at, remember) "
-        "VALUES (%s, %s, NOW() + INTERVAL %s SECOND, %s)",
-        (token_hash(token), user_id, seconds, remember),
-    )
+    with sessions_db() as connection:
+        connection.execute("DELETE FROM sessions WHERE expires < ?", (time.time(),))
+        connection.execute("INSERT INTO sessions VALUES (?, ?, ?, ?)",
+                           (token_hash(token), user_id, time.time() + seconds, int(remember)))
+    mark_seen(user_id)
     return token
 
 
@@ -475,13 +523,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         user = None
         if token:
             try:
-                user = db(
-                    """SELECT u.id, u.email, u.name, u.is_admin, u.can_movies, u.can_roms, u.can_photos
-                       FROM sessions s JOIN users u ON u.id = s.user_id
-                       WHERE s.token_hash = %s AND s.expires_at > NOW()""",
-                    (token_hash(token),), one=True,
-                )
-            except DatabaseError as error:
+                user_id = session_user_id(token)
+                user = get_profile(user_id) if user_id else None
+                if user:
+                    mark_seen(user_id)
+            except AccountError as error:
                 self.log_message("%s", error)
         self._user = user
         return user
@@ -493,10 +539,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         """Logs this visitor out, so coming back asks for the password again."""
         token = self.session_token()
         if token:
-            try:
-                db("DELETE FROM sessions WHERE token_hash = %s", (token_hash(token),))
-            except DatabaseError as error:
-                self.log_message("%s", error)
+            with sessions_db() as connection:
+                connection.execute("DELETE FROM sessions WHERE token_hash = ?", (token_hash(token),))
             with data_lock:
                 for pair in [pair for pair in unlocked if pair[0] == token]:
                     unlocked.discard(pair)
@@ -579,21 +623,21 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return None
         if path == "/services/users":
             try:
-                users = db(
-                    """SELECT id, email, name, is_admin, can_movies, can_roms, can_photos,
-                              created_at, last_login FROM users ORDER BY is_admin DESC, created_at DESC"""
-                )
-            except DatabaseError as error:
+                users = [clean_profile(row) for row in supabase("GET", "/rest/v1/profiles?select=*&order=created_at.desc")]
+            except AccountError as error:
                 self.send_bytes(json.dumps({"error": str(error)}).encode(), "application/json")
                 return None
             me = self.current_user()["id"]
+            now = time.time()
             for user in users:
-                for key in ("is_admin", "can_movies", "can_roms", "can_photos"):
-                    user[key] = bool(user[key])
-                for key in ("created_at", "last_login"):
-                    user[key] = user[key].strftime("%Y-%m-%d %H:%M") if user[key] else None
+                seen = user.get("last_seen")
+                seen_at = time.mktime(time.strptime(seen[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone if seen else 0
+                user["online"] = bool(seen) and now - seen_at < ONLINE_SECONDS
+                user["created_at"] = (user.get("created_at") or "")[:16].replace("T", " ")
+                user["last_seen"] = seen[:16].replace("T", " ") if seen else None
                 user["me"] = user["id"] == me
-            self.send_bytes(json.dumps({"users": users}).encode(), "application/json")
+            users.sort(key=lambda u: (not u["is_admin"], not u["online"]))
+            self.send_bytes(json.dumps({"users": users, "roles": list(ROLES)}).encode(), "application/json")
             return None
         if path == "/services/notes":
             text = NOTES_FILE.read_text(encoding="utf-8") if NOTES_FILE.is_file() else ""
@@ -650,6 +694,23 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             )
             switch = f'No account yet? <a href="/register{next_query}">Create one</a>'
 
+        google = ""
+        if kind in ("login", "register") and not blocked:
+            try:
+                show = supabase_settings().get("google", True)
+            except AccountError:
+                show = False
+            if show:
+                google = (
+                    f'<a class="google-button" href="/auth/google{next_query}">'
+                    '<svg viewBox="0 0 24 24" aria-hidden="true">'
+                    '<path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8z"/>'
+                    '<path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/>'
+                    '<path fill="#FBBC05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.3V7.1H2.1a11 11 0 0 0 0 9.9z"/>'
+                    '<path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/>'
+                    '</svg>Continue with Google</a><div class="or-line"><span>or with email</span></div>'
+                )
+
         texts = {
             "{{tag}}": tag,
             "{{title}}": title,
@@ -657,6 +718,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             "{{button}}": button,
             "{{fields}}": fields,
             "{{switch}}": switch,
+            "{{google}}": google,
             "{{message}}": html.escape(message),
             "{{next}}": html.escape(next_path, quote=True),
             "{{disabled}}": "disabled" if blocked else "",
@@ -701,6 +763,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if self.command == "GET":
                 self.end_session()
             self.send_form("login", next_path=safe_next(query))
+            return False
+        if path == "/auth/google":
+            self.private_response = True
+            self.start_google()
+            return False
+        if path == "/auth/callback":
+            self.private_response = True
+            self.finish_google()
             return False
         if path == "/register":
             query = parse_qs(urlsplit(self.path).query).get("next", [""])[0]
@@ -858,27 +928,73 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if not use_try(ip):
             self.send_form("login", next_path=next_path, values={"email": email})
             return
-        try:
-            user_id = find_login(email, password) if email and password else None
-        except DatabaseError as error:
-            self.log_message("%s", error)
-            self.send_form("login", 503, "Can't reach the account database right now. Try again in a minute.",
-                           next_path, {"email": email, "remember": form.get("remember") == "on"})
-            return
         remember = form.get("remember") == "on"
-        if user_id:
-            try:
-                token = login_succeeded(ip, user_id, remember)
-            except DatabaseError as error:
-                self.log_message("%s", error)
-                self.send_form("login", 503, "Can't reach the account database right now. Try again in a minute.",
-                               next_path, {"email": email, "remember": form.get("remember") == "on"})
-                return
+        values = {"email": email, "remember": remember}
+        try:
+            user = password_login(email, password) if email and password else None
+            if user:
+                profile_for(user)
+                token = login_succeeded(ip, user["id"], remember)
+        except AccountError as error:
+            self.log_message("%s", error)
+            self.send_form("login", 503, "Can't reach the account service right now. Try again in a minute.",
+                           next_path, values)
+            return
+        if user:
             self.redirect(next_path, self.cookie_text(token, REMEMBER_SECONDS if remember else None))
         else:
             left = tries_left(ip)
             self.send_form("login", 401, f"Wrong email or password. {left} {'try' if left == 1 else 'tries'} left.",
-                           next_path, {"email": email, "remember": form.get("remember") == "on"})
+                           next_path, values)
+
+    def start_google(self):
+        """Sends the visitor to Google (through Supabase) to log in."""
+        query = parse_qs(urlsplit(self.path).query)
+        next_path = safe_next(query.get("next", [""])[0])
+        if needs_passcode(next_path):
+            next_path = "/"
+        try:
+            settings = supabase_settings()
+        except AccountError as error:
+            self.send_form("login", 503, str(error))
+            return
+        verifier, challenge = pkce_pair()
+        # Come back to the same address the visitor is using (IP or home.arpa name)
+        host = self.headers.get("Host", "")
+        site = f"{'https' if USE_HTTPS else 'http'}://{host}" if host else settings["site"]
+        back = f"{site}/auth/callback?" + urlencode({"next": next_path})
+        target = f"{settings['url']}/auth/v1/authorize?" + urlencode({
+            "provider": "google", "redirect_to": back,
+            "code_challenge": challenge, "code_challenge_method": "s256",
+        })
+        # The verifier waits in a short-lived cookie until Google sends the visitor back
+        self.redirect(target, self.cookie_text(verifier, 600, name="pkce"))
+
+    def finish_google(self):
+        """Google (through Supabase) sends the visitor back here after logging in."""
+        query = parse_qs(urlsplit(self.path).query)
+        code = query.get("code", [""])[0]
+        next_path = safe_next(query.get("next", [""])[0])
+        if needs_passcode(next_path):
+            next_path = "/"
+        verifier = self.read_cookie("pkce")
+        clear = self.cookie_text("", 0, name="pkce")
+        if query.get("error") or not code or not verifier:
+            reason = query.get("error_description", ["Google login was cancelled or took too long."])[0]
+            self.send_form("login", 400, f"{reason} Try again.")
+            return
+        try:
+            answer = supabase("POST", "/auth/v1/token?grant_type=pkce",
+                              {"auth_code": code, "code_verifier": verifier}, secret=False)
+            user = answer["user"]
+            profile_for(user)
+            token = login_succeeded(self.client_ip(), user["id"], remember=True)
+        except (AccountError, KeyError, TypeError) as error:
+            self.log_message("Google login failed: %s", error)
+            self.send_form("login", 400, "Google login didn't work. Try again, or use your email and password.")
+            return
+        # Google logins are remembered for 30 days, like ticking "Remember me"
+        self.redirect(next_path, [self.cookie_text(token, REMEMBER_SECONDS), clear])
 
     def handle_register(self):
         form = self.read_form()
@@ -910,32 +1026,32 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
 
         try:
-            if db("SELECT id FROM users WHERE email = %s", (email,), one=True):
-                self.send_form("register", 409, "There's already an account with that email. Log in instead.",
-                               next_path, values)
+            answer = supabase("POST", "/auth/v1/signup",
+                              {"email": email, "password": password, "data": {"name": name}}, secret=False)
+            user = answer.get("user") or (answer if answer.get("id") else None)
+            if not user or not user.get("id"):
+                raise AccountError("Supabase didn't create the account.")
+            if not answer.get("access_token"):
+                # The account exists but Supabase wants the email confirmed first
+                count_signup(ip)
+                self.send_form("login", 200, "Account created. Check your email to confirm it, then log in.",
+                               next_path, {"email": email})
                 return
-            if db("SELECT COUNT(*) AS total FROM users", one=True)["total"] >= MAX_USERS:
-                self.send_form("register", 403, "New accounts are closed for now.", next_path, values)
-                return
-            db("INSERT INTO users (email, name, password_hash, last_login) VALUES (%s, %s, %s, NOW())",
-               (email, name, hash_password(password)))
-            user = db("SELECT id FROM users WHERE email = %s", (email,), one=True)
-        except DatabaseError as error:
-            self.log_message("%s", error)
-            self.send_form("register", 503, "Can't reach the account database right now. Try again in a minute.",
-                           next_path, values)
-            return
-        except pymysql.err.IntegrityError:
-            self.send_form("register", 409, "There's already an account with that email. Log in instead.",
-                           next_path, values)
+            profile_for(user, name)
+            token = login_succeeded(ip, user["id"])
+        except AccountError as error:
+            message = str(error)
+            if "already" in message.lower() or "registered" in message.lower():
+                message = "There's already an account with that email. Log in instead."
+            elif "password" in message.lower():
+                message = f"Supabase didn't accept that password: {message}"
+            else:
+                self.log_message("Sign-up failed: %s", message)
+                message = "Can't create the account right now. Try again in a minute."
+            self.send_form("register", 400, message, next_path, values)
             return
         count_signup(ip)
         # New accounts land on Home. Anything else waits until Frances opens it.
-        try:
-            token = login_succeeded(ip, user["id"])
-        except DatabaseError:
-            self.redirect("/login")
-            return
         self.redirect("/", self.cookie_text(token))
 
     def is_admin_unlocked(self):
@@ -943,7 +1059,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return bool(user and user["is_admin"] and self.homelab_unlocked())
 
     def change_user(self):
-        """The People panel: give or take access, or delete an account."""
+        """The Users section: change someone's pages, name or password, create or delete accounts."""
         self.private_response = True
         if not self.is_admin_unlocked():
             self.send_error(401)
@@ -955,34 +1071,85 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length", ""))
             change = json.loads(self.rfile.read(length).decode("utf-8")) if 0 < length <= 4096 else None
-            user_id = int(change["id"])
             action = change["action"]
         except Exception:
             self.send_error(400)
             return
-        if user_id == self.current_user()["id"]:
-            self.send_error(400, "You can't change your own account here")
-            return
-        try:
-            target = get_user(user_id)
-            if not target or target["is_admin"]:
-                self.send_error(404)
-                return
-            if action == "delete":
-                # Their logins go too, because sessions are linked to the account.
-                db("DELETE FROM users WHERE id = %s AND is_admin = 0", (user_id,))
-            elif action == "access":
-                flags = [bool(change.get(folder)) for folder in FOLDER_ACCESS]
-                db("UPDATE users SET can_movies = %s, can_roms = %s, can_photos = %s WHERE id = %s AND is_admin = 0",
-                   (*flags, user_id))
+
+        def answer(status, message=""):
+            self.send_response(status)
+            body = json.dumps({"ok": status < 300, "message": message}).encode()
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def pages_from(change, current=None):
+            """The switches to save, plus the role name that matches them."""
+            role = change.get("role")
+            if role in ROLES and not any(flag in change for flag in FOLDER_ACCESS.values()):
+                flags = dict(ROLES[role])
             else:
-                self.send_error(400)
-                return
-        except DatabaseError:
-            self.send_error(503)
-            return
-        self.send_response(204)
-        self.end_headers()
+                flags = {flag: bool(change.get(flag, (current or {}).get(flag, False))) for flag in FOLDER_ACCESS.values()}
+            role = next((name for name, preset in ROLES.items() if preset == flags), "custom")
+            return dict(flags, role=role)
+
+        try:
+            if action == "create":
+                email = str(change.get("email", "")).strip().lower()
+                name = " ".join(str(change.get("name", "")).split())[:100]
+                password = str(change.get("password", ""))
+                if not EMAIL_PATTERN.fullmatch(email):
+                    return answer(400, "That email doesn't look right.")
+                if not name:
+                    return answer(400, "Add the person's name.")
+                if len(password) < MIN_PASSWORD:
+                    return answer(400, f"Use a password with at least {MIN_PASSWORD} characters.")
+                user = supabase("POST", "/auth/v1/admin/users", {
+                    "email": email, "password": password, "email_confirm": True, "user_metadata": {"name": name},
+                })
+                profile = profile_for(user, name)
+                if not profile["is_admin"]:
+                    update_profile(user["id"], pages_from(change))
+                return answer(201, f"Created an account for {name}.")
+
+            user_id = str(change.get("id", ""))
+            if not re.fullmatch(r"[0-9a-fA-F-]{36}", user_id):
+                return answer(400, "Unknown person.")
+            if user_id == self.current_user()["id"]:
+                return answer(400, "You can't change your own account here.")
+            target = get_profile(user_id, fresh=True)
+            if not target:
+                return answer(404, "That account doesn't exist any more.")
+            if target["is_admin"]:
+                return answer(400, "Admins are set in supabase.json, not here.")
+
+            if action == "update":
+                changes = pages_from(change, target)
+                if "name" in change:
+                    name = " ".join(str(change["name"]).split())[:100]
+                    if not name:
+                        return answer(400, "The name can't be empty.")
+                    changes["name"] = name
+                update_profile(user_id, changes)
+                return answer(200, "Saved.")
+            if action == "password":
+                password = str(change.get("password", ""))
+                if len(password) < MIN_PASSWORD:
+                    return answer(400, f"Use a password with at least {MIN_PASSWORD} characters.")
+                supabase("PUT", f"/auth/v1/admin/users/{user_id}", {"password": password})
+                end_sessions_of(user_id)
+                return answer(200, "Password changed. They've been logged out everywhere.")
+            if action == "delete":
+                # Deleting the login also deletes their profile row in Supabase
+                supabase("DELETE", f"/auth/v1/admin/users/{user_id}")
+                end_sessions_of(user_id)
+                forget_profile(user_id)
+                return answer(200, f"Deleted {target['name']}'s account.")
+            return answer(400, "Unknown action.")
+        except AccountError as error:
+            self.log_message("Users change failed: %s", error)
+            return answer(502, f"Supabase said: {error}")
 
     def handle_passcode(self):
         """The second check before the homelab dashboard. Only for the admin."""
@@ -1015,23 +1182,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_form("passcode", 401, f"Wrong passcode. {left} {'try' if left == 1 else 'tries'} left.", next_path)
 
 
-def set_password():
-    """Creates your admin account in the database, or changes its password."""
-    try:
-        setup_database()
-    except DatabaseError as error:
-        sys.exit(str(error))
-    email = input("Login email: ").strip().lower()
-    if not EMAIL_PATTERN.fullmatch(email):
-        sys.exit("That doesn't look like an email, so nothing changed.")
-    name = input("Your name: ").strip() or "Frances"
-    password = getpass.getpass("New password: ")
-    if not password or password != getpass.getpass("Repeat it: "):
-        sys.exit("The passwords don't match, so nothing changed.")
-    save_admin(email, name[:100], hash_password(password))
-    print(f"Admin account saved for {email}. Restart the server to log everyone out.")
-
-
 def set_passcode():
     passcode = getpass.getpass("New homelab passcode: ")
     if not passcode or passcode != getpass.getpass("Repeat it: "):
@@ -1043,11 +1193,15 @@ def set_passcode():
 
 def main():
     try:
-        setup_database()
-        if not db("SELECT id FROM users WHERE is_admin = 1 LIMIT 1", one=True):
-            sys.exit("No admin account yet. Run: python3 server.py --set-password")
-    except DatabaseError as error:
-        sys.exit(str(error))
+        settings = supabase_settings()
+        if not settings["admins"]:
+            sys.exit('Add your email to "admins" in supabase.json, so you are the admin.')
+        supabase("GET", "/rest/v1/profiles?select=id&limit=1")
+    except AccountError as error:
+        sys.exit(f"{error} Check supabase.json and that the profiles table exists.")
+    except (KeyError, ValueError) as error:
+        sys.exit(f"supabase.json is missing something: {error}")
+    sessions_db().close()
     server = http.server.ThreadingHTTPServer(("", PORT), Handler)
     print(f"Site running at http://localhost:{PORT} (press Ctrl+C to stop)")
     try:
@@ -1057,9 +1211,7 @@ def main():
 
 
 if __name__ == "__main__":
-    if "--set-password" in sys.argv:
-        set_password()
-    elif "--set-passcode" in sys.argv:
+    if "--set-passcode" in sys.argv:
         set_passcode()
     else:
         main()
