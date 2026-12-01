@@ -3668,3 +3668,153 @@ a.service-row:hover {
     grid-column: 2 / -1;
   }
 }
+
+/* ======================================================================
+   v19: logos as background art, fuller pages on big screens
+   ====================================================================== */
+
+/* The logo sits large in the banner background, partly off the edge */
+.banner-mark {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: -3%;
+  height: 165%;
+  aspect-ratio: 1;
+  transform: translateY(-50%) rotate(-8deg);
+  opacity: 0.6;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
+}
+
+.banner-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 30px rgba(255, 61, 154, 0.35));
+}
+
+.banner-games .banner-mark {
+  right: 2%;
+  height: 135%;
+  transform: translateY(-50%) rotate(6deg);
+}
+
+.banner-games .banner-mark svg {
+  filter: drop-shadow(0 0 26px rgba(25, 220, 245, 0.4));
+}
+
+.banner-films,
+.banner-games {
+  min-height: 21rem;
+  display: grid;
+  align-items: center;
+}
+
+.banner-films .banner-row,
+.banner-games .banner-row {
+  width: 100%;
+}
+
+/* A giant faint copy of the logo behind the rest of the page */
+.page-films main,
+.page-games main {
+  position: relative;
+  isolation: isolate;
+}
+
+.page-mark {
+  position: fixed;
+  z-index: -1;
+  right: -12vw;
+  bottom: -18vh;
+  width: min(62vw, 70vh);
+  aspect-ratio: 1;
+  opacity: 0.06;
+  pointer-events: none;
+  transform: rotate(-12deg);
+}
+
+.page-games .page-mark {
+  left: -10vw;
+  right: auto;
+  transform: rotate(10deg);
+}
+
+.page-mark svg {
+  width: 100%;
+  height: 100%;
+}
+
+:root[data-theme="light"] .page-mark {
+  opacity: 0.08;
+}
+
+/* Empty ROMs page: say what to do, with the handheld beside it */
+.games-empty {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2rem;
+  padding: 2rem;
+  background: var(--surface);
+  border: 2px solid var(--border-strong);
+  border-top: 6px solid var(--pink);
+}
+
+.games-empty-art {
+  width: 8rem;
+}
+
+.games-empty-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.games-empty h2 {
+  font-size: 1.6rem;
+}
+
+.games-empty p {
+  max-width: 34rem;
+  margin: 0.6rem 0 1.25rem;
+  color: var(--text-2);
+}
+
+/* Big screens (1440p and up): wider content and slightly larger type */
+@media (min-width: 1800px) {
+  :root {
+    --container: 84rem;
+    --wide: 104rem;
+  }
+}
+
+@media (min-width: 2300px) {
+  html {
+    font-size: 112.5%;
+  }
+}
+
+@media (max-width: 700px) {
+  .banner-mark {
+    right: -25%;
+    height: 120%;
+    opacity: 0.3;
+  }
+
+  .banner-films,
+  .banner-games {
+    min-height: 0;
+  }
+
+  .games-empty {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1.5rem;
+  }
+
+  .games-empty-art {
+    width: 6rem;
+  }
+}
