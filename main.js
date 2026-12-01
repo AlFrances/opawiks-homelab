@@ -89,10 +89,11 @@ if (loginButton || pageLogout) {
         loginButton.textContent = "Open dashboard";
         // The filled button stays last, so Log out goes before it.
         loginButton.before(form);
+        // Only the admin sees the dashboard button on the Homelab page.
+        const dashboardButton = document.getElementById("dashboard-button");
+        if (dashboardButton) dashboardButton.hidden = false;
       } else {
         loginButton.replaceWith(form);
-        const dashboardButton = document.getElementById("dashboard-button");
-        if (dashboardButton) dashboardButton.hidden = true;
       }
 
       for (const drawer of document.querySelectorAll(".drawer")) {

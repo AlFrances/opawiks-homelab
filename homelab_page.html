@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Homelab | Opawiks Homelab</title>
+  <meta name="description" content="The services and hardware behind Frances's homelab.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/style.css?v=11">
+</head>
+<body>
+  <!-- The Opawiks mark, reused in the menu and the hero -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 24 24">
+      <circle cx="12" cy="6.5" r="2.6" fill="none" stroke="#8fd3ff" stroke-width="1.8"/>
+      <path d="M3.5 13.5c2.6 0 2.6-3 5.2-3s2.6 3 5.2 3 2.6-3 5.2-3" fill="none" stroke="#8fd3ff" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M3.5 18.5c2.6 0 2.6-3 5.2-3s2.6 3 5.2 3 2.6-3 5.2-3" fill="none" stroke="#8fd3ff" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/>
+    </symbol>
+  </svg>
+
+    <header class="site-header">
+    <div class="wrapper header-row">
+      <a class="logo" href="/"><svg class="logo-mark" aria-hidden="true"><use href="#mark"/></svg>Opawiks</a>
+      <nav aria-label="Main">
+        <a href="/">Home</a>
+        <a href="/homelab" aria-current="page">Homelab</a>
+        <a href="/collections">Collections</a>
+        <a href="/about">About</a>
+        <a class="nav-login" href="/login">Log in</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrapper page subpage">
+      <a class="back-link" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back to home</a>
+      <div class="page-head">
+        <div>
+          <h1>Homelab</h1>
+          <p>One Proxmox server at home runs everything below, each service in its own container. They're private, so visitors can see what runs but can't open them.</p>
+        </div>
+        <a class="button" id="dashboard-button" href="/services/" hidden>Open my dashboard</a>
+      </div>
+
+      <dl class="spec" aria-label="The setup">
+        <div><dt>Host</dt><dd>Proxmox VE</dd></div>
+        <div><dt>Services</dt><dd>8 containers</dd></div>
+        <div><dt>Storage</dt><dd>1.5 TB across 4 drives</dd></div>
+        <div><dt>Remote access</dt><dd>Tailscale</dd></div>
+      </dl>
+
+      <h2 class="subpage-title">What runs on it</h2>
+      <ul class="service-list" id="public-services" aria-label="Services on the homelab"></ul>
+  </main>
+
+  <footer>
+    <div class="wrapper">© 2026 Frances. Built by me and hosted at home in Palma.</div>
+  </footer>
+
+  <script src="/main.js?v=11"></script>
+</body>
+</html>

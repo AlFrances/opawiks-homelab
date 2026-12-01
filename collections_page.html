@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Collections | Opawiks Homelab</title>
+  <meta name="description" content="Frances's photos, games and films.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/style.css?v=11">
+</head>
+<body>
+  <!-- The Opawiks mark, reused in the menu and the hero -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 24 24">
+      <circle cx="12" cy="6.5" r="2.6" fill="none" stroke="#8fd3ff" stroke-width="1.8"/>
+      <path d="M3.5 13.5c2.6 0 2.6-3 5.2-3s2.6 3 5.2 3 2.6-3 5.2-3" fill="none" stroke="#8fd3ff" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M3.5 18.5c2.6 0 2.6-3 5.2-3s2.6 3 5.2 3 2.6-3 5.2-3" fill="none" stroke="#8fd3ff" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/>
+    </symbol>
+  </svg>
+
+    <header class="site-header">
+    <div class="wrapper header-row">
+      <a class="logo" href="/"><svg class="logo-mark" aria-hidden="true"><use href="#mark"/></svg>Opawiks</a>
+      <nav aria-label="Main">
+        <a href="/">Home</a>
+        <a href="/homelab">Homelab</a>
+        <a href="/collections" aria-current="page">Collections</a>
+        <a href="/about">About</a>
+        <a class="nav-login" href="/login">Log in</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrapper page subpage">
+      <a class="back-link" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back to home</a>
+      <div class="page-head">
+        <div>
+          <h1>Collections</h1>
+          <p>Photos, games and films from my own library. Each one opens for accounts I've given access to.</p>
+        </div>
+      </div>
+
+      <div class="collections">
+          <a class="drawer" href="/photos/">
+            <span class="tape">Photos</span>
+            <p>My photo collection, ready to view and download.</p>
+            <span class="drawer-foot"><span><span class="led is-warn"></span>Log in needed</span><strong>Open photos</strong></span>
+          </a>
+          <a class="drawer" href="/roms/">
+            <span class="tape">ROMs</span>
+            <p>My game library, sorted by console.</p>
+            <span class="drawer-foot"><span><span class="led is-warn"></span>Log in needed</span><strong>Open ROMs</strong></span>
+          </a>
+          <a class="drawer" href="/movies/">
+            <span class="tape">Movies</span>
+            <p>Films from my library, with posters, ready to watch.</p>
+            <span class="drawer-foot"><span><span class="led is-warn"></span>Log in needed</span><strong>Open movies</strong></span>
+          </a>
+        </div>
+  </main>
+
+  <footer>
+    <div class="wrapper">© 2026 Frances. Built by me and hosted at home in Palma.</div>
+  </footer>
+
+  <script src="/main.js?v=11"></script>
+</body>
+</html>

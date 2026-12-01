@@ -46,7 +46,8 @@ JELLYFIN_URL = "http://192.168.1.56:8096"  # Where Jellyfin runs
 
 # Only these can be opened. Everything else (like this file) gives a 404.
 PRIVATE_FOLDERS = {"roms", "photos", "movies", "services"}
-PUBLIC_FILES = {"main_page.html", "style.css", "main.js", "cv.pdf"}
+PUBLIC_FILES = {"main_page.html", "homelab_page.html", "collections_page.html", "about_page.html",
+                "style.css", "main.js", "cv.pdf"}
 
 # The services shown on the site. Visitors only see the name, kind and
 # description. The links and status checks are only sent after logging in.
@@ -718,9 +719,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             query = parse_qs(urlsplit(self.path).query).get("next", [""])[0]
             self.send_form("passcode", next_path=safe_next(query))
             return False
-        if path == "/":
-            path = "/main_page.html"
-        if path == "/main_page.html":
+        # The public pages. Each menu item has its own page.
+        pages = {"/": "main_page.html", "/homelab": "homelab_page.html",
+                 "/collections": "collections_page.html", "/about": "about_page.html"}
+        page_file = pages.get(path.rstrip("/") or "/")
+        if page_file:
+            path = "/" + page_file
+        if path.lstrip("/") in pages.values():
             # Going back to the main page keeps you logged in. no-store makes the
             # browser always ask again, so the menu shows the right button.
             self.private_response = True

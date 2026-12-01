@@ -24,6 +24,7 @@
 }
 
 html {
+  background: var(--abyss);
   scroll-behavior: smooth;
   scroll-padding-top: 6rem;
 }
@@ -1022,6 +1023,20 @@ footer {
     gap: 0.5rem 1.4rem;
   }
 
+  /* On phones the filled button sits beside the logo, links go underneath */
+  .header-row {
+    position: relative;
+  }
+
+  .site-header nav .nav-login {
+    position: absolute;
+    top: 0.55rem;
+    right: 0;
+    margin: 0;
+    padding: 0.45rem 1rem;
+    font-size: 0.9rem;
+  }
+
   html {
     scroll-padding-top: 8rem;
   }
@@ -1305,4 +1320,155 @@ footer {
 
 .login-face .remember:has(input:checked) {
   color: var(--text);
+}
+
+/* Homelab, Collections and About pages */
+.subpage {
+  padding-top: 2.25rem;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 1.75rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back-link svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.back-link:hover {
+  color: var(--foam);
+}
+
+.subpage .page-head p {
+  max-width: 38rem;
+  margin-top: 0.9rem;
+  line-height: 1.6;
+}
+
+.subpage-title {
+  margin-top: 3rem;
+  font-size: 1.35rem;
+}
+
+.subpage .service-list {
+  margin-top: 1rem;
+}
+
+.subpage .collections {
+  margin-top: 2.25rem;
+}
+
+/* The setup on the Homelab page */
+.spec {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 2.5rem 0 0;
+  border-top: 1px solid rgba(143, 211, 255, 0.12);
+  border-bottom: 1px solid rgba(143, 211, 255, 0.12);
+}
+
+.spec div {
+  padding: 1.1rem 1.25rem 1.2rem 0;
+}
+
+.spec div + div {
+  padding-left: 1.25rem;
+  border-left: 1px solid rgba(143, 211, 255, 0.12);
+}
+
+.spec dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.spec dd {
+  margin: 0.3rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+/* About page */
+.about-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 2.5rem 4rem;
+}
+
+.about-page > div > p {
+  max-width: 40rem;
+  margin: 1.1rem 0 0;
+  color: #b4c6da;
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.tldr-left {
+  margin-top: 2rem;
+}
+
+.tldr-left div {
+  grid-template-columns: 5rem 1fr;
+}
+
+.tldr-left dt {
+  text-align: left;
+}
+
+.about-page .contact-links {
+  margin-top: 0.6rem;
+}
+
+@media (max-width: 800px) {
+  .spec {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .spec div:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .spec div:nth-child(n + 3) {
+    border-top: 1px solid rgba(143, 211, 255, 0.12);
+  }
+
+  .about-page {
+    grid-template-columns: 1fr;
+  }
+
+  .about-page .contact-links {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .tldr-left div {
+    grid-template-columns: 1fr;
+    text-align: left;
+  }
+
+  .tldr-left dt {
+    text-align: left;
+  }
+
+  .tldr-left dd {
+    justify-content: flex-start;
+  }
 }

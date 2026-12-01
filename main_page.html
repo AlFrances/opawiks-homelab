@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/style.css?v=10">
+  <link rel="stylesheet" href="/style.css?v=11">
 </head>
 <body>
   <!-- The Opawiks mark, reused in the menu and the hero -->
@@ -24,11 +24,12 @@
 
   <header class="site-header">
     <div class="wrapper header-row">
-      <a class="logo" href="#top"><svg class="logo-mark" aria-hidden="true"><use href="#mark"/></svg>Opawiks</a>
+      <a class="logo" href="/"><svg class="logo-mark" aria-hidden="true"><use href="#mark"/></svg>Opawiks</a>
       <nav aria-label="Main">
-        <a href="#homelab">Homelab</a>
-        <a href="#collections">Collections</a>
-        <a href="#about">About</a>
+        <a href="/" aria-current="page">Home</a>
+        <a href="/homelab">Homelab</a>
+        <a href="/collections">Collections</a>
+        <a href="/about">About</a>
         <a class="nav-login" href="/login">Log in</a>
       </nav>
     </div>
@@ -86,9 +87,9 @@
             </dd>
           </div>
         </dl>
-        <a class="tldr-more" href="#about">Click here to know more about me</a>
+        <a class="tldr-more" href="/about">Click here to know more about me</a>
         <div class="hero-actions">
-          <a class="button" href="#homelab">See the homelab</a>
+          <a class="button" href="/homelab">See the homelab</a>
           <a class="button button-quiet" href="/cv.pdf" target="_blank" rel="noopener">View my CV</a>
         </div>
       </div>
@@ -111,61 +112,12 @@
       </div>
     </section>
 
-    <section class="section" id="homelab" aria-labelledby="homelab-title">
-      <div class="wrapper">
-        <div class="section-head">
-          <div>
-            <h2 id="homelab-title">What runs on it</h2>
-            <p>Each of these runs in its own container on the server. They're private, so only I can open them.</p>
-          </div>
-          <a class="button" id="dashboard-button" href="/services/">Open my dashboard</a>
-        </div>
-        <ul class="service-list" id="public-services" aria-label="Services on the homelab"></ul>
-      </div>
-    </section>
-
-    <section class="section" id="collections" aria-labelledby="collections-title">
-      <div class="wrapper">
-        <h2 id="collections-title">My collections</h2>
-        <div class="collections">
-          <a class="drawer" href="/photos/">
-            <span class="tape">Photos</span>
-            <p>My photo collection, ready to view and download.</p>
-            <span class="drawer-foot"><span><span class="led is-warn"></span>Password needed</span><strong>Open photos</strong></span>
-          </a>
-          <a class="drawer" href="/roms/">
-            <span class="tape">ROMs</span>
-            <p>My game library, sorted by console.</p>
-            <span class="drawer-foot"><span><span class="led is-warn"></span>Password needed</span><strong>Open ROMs</strong></span>
-          </a>
-          <a class="drawer" href="/movies/">
-            <span class="tape">Movies</span>
-            <p>Films from my library, with posters, ready to watch.</p>
-            <span class="drawer-foot"><span><span class="led is-warn"></span>Password needed</span><strong>Open movies</strong></span>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="about" aria-labelledby="about-title">
-      <div class="wrapper about-row">
-        <div>
-          <h2 id="about-title">About me</h2>
-          <p>I work in IT support at W2M and I'm studying the Grado Superior in Web Application Development (DAW). Alongside my studies, I run my own homelab: a Proxmox server hosting self-hosted services such as Jellyfin, Vaultwarden and Pi-hole, together with this website. I configured the infrastructure and wrote the code myself, which lets me put what I learn in class into practice on real systems.</p>
-        </div>
-        <div class="contact-links">
-          <a class="button button-quiet" href="https://www.linkedin.com/in/al-frances-doydoy" target="_blank" rel="noopener">LinkedIn</a>
-          <a class="button button-quiet" href="https://github.com/AlFrances" target="_blank" rel="noopener">GitHub</a>
-          <a class="button button-quiet" href="/cv.pdf" target="_blank" rel="noopener">My CV</a>
-        </div>
-      </div>
-    </section>
   </main>
 
   <footer>
     <div class="wrapper">© 2026 Frances. Built by me and hosted at home in Palma.</div>
   </footer>
 
-  <script src="/main.js?v=10"></script>
+  <script src="/main.js?v=11"></script>
 </body>
 </html>
