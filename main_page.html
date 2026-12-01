@@ -3,22 +3,26 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Opawiks Homelab | Frances</title>
-  <meta name="description" content="Frances, web development student in Palma, and the homelab that runs this site.">
+  <title>Frances | Opawiks Homelab</title>
+  <meta name="description" content="Frances, IT support at W2M and DAW student in Palma, and the homelab that runs this site.">
+  <script>
+    // Apply a saved light/dark choice before the page shows, so it never flashes.
+    try { const theme = localStorage.getItem("theme"); if (theme) document.documentElement.dataset.theme = theme; } catch (error) {}
+  </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/style.css?v=11">
+  <link rel="stylesheet" href="/style.css?v=12">
 </head>
 <body>
-  <!-- The Opawiks mark, reused in the menu and the hero -->
+  <!-- The Opawiks mark: a figure above two waves -->
   <svg width="0" height="0" style="position: absolute" aria-hidden="true">
-    <symbol id="mark" viewBox="0 0 24 24">
-      <circle cx="12" cy="6.5" r="2.6" fill="none" stroke="#8fd3ff" stroke-width="1.8"/>
-      <path d="M3.5 13.5c2.6 0 2.6-3 5.2-3s2.6 3 5.2 3 2.6-3 5.2-3" fill="none" stroke="#8fd3ff" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M3.5 18.5c2.6 0 2.6-3 5.2-3s2.6 3 5.2 3 2.6-3 5.2-3" fill="none" stroke="#8fd3ff" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/>
+    <symbol id="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+      <circle cx="12" cy="6.5" r="2.6"/>
+      <path d="M3.5 13.5c2.6 0 2.6-3 5.2-3s2.6 3 5.2 3 2.6-3 5.2-3"/>
+      <path d="M3.5 18.5c2.6 0 2.6-3 5.2-3s2.6 3 5.2 3 2.6-3 5.2-3" opacity="0.6"/>
     </symbol>
   </svg>
 
@@ -30,94 +34,62 @@
         <a href="/homelab">Homelab</a>
         <a href="/collections">Collections</a>
         <a href="/about">About</a>
+        <button class="theme-toggle" type="button" aria-label="Switch between light and dark mode">
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
         <a class="nav-login" href="/login">Log in</a>
       </nav>
     </div>
   </header>
 
-  <main id="top">
-    <section class="hero wrapper" aria-labelledby="hero-title">
-      <!-- Lines from the logo out to each service tile -->
-      <svg class="hero-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <path vector-effect="non-scaling-stroke" d="M45 22 C 32 22, 24 20, 13 20"/>
-        <path vector-effect="non-scaling-stroke" d="M45 24 C 34 28, 26 42, 17 42"/>
-        <path vector-effect="non-scaling-stroke" d="M45 26 C 30 40, 20 60, 9 62"/>
-        <path vector-effect="non-scaling-stroke" d="M55 22 C 68 22, 76 20, 87 20"/>
-        <path vector-effect="non-scaling-stroke" d="M55 24 C 66 28, 74 42, 83 42"/>
-        <path vector-effect="non-scaling-stroke" d="M55 26 C 70 40, 80 60, 91 62"/>
-      </svg>
-
-      <div class="hero-tiles" aria-hidden="true">
-        <span class="tile" style="left: 13%; top: 20%">
-          <span class="tile-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg></span>Jellyfin
-        </span>
-        <span class="tile" style="left: 17%; top: 42%">
-          <span class="tile-icon"><svg viewBox="0 0 24 24"><path d="M7 9h10a4 4 0 0 1 4 4v1.5a2.5 2.5 0 0 1-4.6 1.4L15 14H9l-1.4 1.9A2.5 2.5 0 0 1 3 14.5V13a4 4 0 0 1 4-4z"/><path d="M8 11.5v2M7 12.5h2"/><path d="M15.5 12h.01M17 13.5h.01"/></svg></span>RomM
-        </span>
-        <span class="tile" style="left: 9%; top: 62%">
-          <span class="tile-icon"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/></svg></span>Vaultwarden
-        </span>
-        <span class="tile" style="left: 87%; top: 20%">
-          <span class="tile-icon"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>Pi-hole
-        </span>
-        <span class="tile" style="left: 83%; top: 42%">
-          <span class="tile-icon"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h2"/></svg></span>Actual Budget
-        </span>
-        <span class="tile" style="left: 91%; top: 62%">
-          <span class="tile-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg></span>MariaDB
-        </span>
-      </div>
-
-      <div class="hero-center">
-        <div class="hero-logo" aria-hidden="true"><svg><use href="#mark"/></svg></div>
-        <h1 id="hero-title">Hi, I'm Frances <span>and this is my homelab.</span></h1>
-        <dl class="tldr" aria-label="About me in short">
-          <div>
-            <dt>Studying</dt>
-            <dd><span class="tape">DAW, web app development</span></dd>
-          </div>
-          <div>
-            <dt>Working</dt>
-            <dd><span class="tape">IT support at W2M</span><span class="tape">Palma de Mallorca</span></dd>
-          </div>
-          <div>
-            <dt>Skills</dt>
-            <dd>
-              <span class="tape">Linux</span><span class="tape">Proxmox</span><span class="tape">Networking</span><span class="tape">Python</span><span class="tape">HTML &amp; CSS</span><span class="tape">JavaScript</span><span class="tape">MariaDB</span>
-            </dd>
-          </div>
-        </dl>
-        <a class="tldr-more" href="/about">Click here to know more about me</a>
+  <main>
+    <section class="wrapper home-hero" aria-labelledby="hero-title">
+      <div>
+        <h1 id="hero-title">Hi, I'm Frances.</h1>
+        <p class="home-lead">I work in IT support at W2M and study web application development (DAW) in Palma. Outside work and class, I build and run my own homelab, including the server this website runs on.</p>
+        <div class="tag-row" role="list" aria-label="Skills">
+          <span class="tape" role="listitem">Linux</span><span class="tape" role="listitem">Proxmox</span><span class="tape" role="listitem">Networking</span><span class="tape" role="listitem">Python</span><span class="tape" role="listitem">HTML &amp; CSS</span><span class="tape" role="listitem">JavaScript</span><span class="tape" role="listitem">MariaDB</span>
+        </div>
         <div class="hero-actions">
           <a class="button" href="/homelab">See the homelab</a>
-          <a class="button button-quiet" href="/cv.pdf" target="_blank" rel="noopener">View my CV</a>
+          <a class="button button-quiet" href="/about">About me</a>
         </div>
       </div>
 
-      <div class="float-card card-left">
-        <h3>Built with</h3>
-        <ul>
-          <li><span class="led is-on"></span>Proxmox VE</li>
-          <li><span class="led is-on"></span>8 containers</li>
-          <li><span class="led is-on"></span>Tailscale for remote access</li>
-          <li><span class="led is-on"></span>This site, in Python</li>
-        </ul>
-      </div>
-
-      <div class="float-card card-right">
-        <h3>Storage</h3>
-        <span class="big">1.5 TB</span>
-        <span class="small">across 4 drives</span>
-        <div class="mini-bar"><span style="width: 22%"></span></div>
-      </div>
+      <aside class="lab-card" aria-label="What runs on my homelab">
+        <div class="lab-card-head">
+          <strong>opawiks</strong>
+          <span>Proxmox VE server</span>
+        </div>
+        <ul class="lab-list" id="lab-list"></ul>
+        <div class="lab-card-foot">
+          <span><strong>8</strong> containers</span>
+          <span><strong>1.5 TB</strong> storage</span>
+        </div>
+      </aside>
     </section>
 
+    <section class="wrapper site-map" aria-labelledby="map-title">
+      <h2 id="map-title">On this site</h2>
+      <ul class="site-map-list">
+        <li><a href="/homelab"><h3>Homelab</h3><p>The server, how it's set up and every service that runs on it.</p><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+        <li><a href="/collections"><h3>Collections</h3><p>My photos, games and films, for people I've given access to.</p><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+        <li><a href="/about"><h3>About me</h3><p>My work, my studies and how to reach me.</p><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+      </ul>
+    </section>
   </main>
 
-  <footer>
-    <div class="wrapper">© 2026 Frances. Built by me and hosted at home in Palma.</div>
+  <footer class="site-footer">
+    <div class="wrapper footer-row">
+      <span>© 2026 Frances. Built and hosted at home in Palma.</span>
+      <nav class="footer-links" aria-label="Elsewhere">
+        <a href="https://github.com/AlFrances" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.linkedin.com/in/al-frances-doydoy" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="/cv.pdf" target="_blank" rel="noopener">CV</a>
+      </nav>
+    </div>
   </footer>
-
-  <script src="/main.js?v=11"></script>
+  <script src="/main.js?v=12"></script>
 </body>
 </html>

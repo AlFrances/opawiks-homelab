@@ -1,14 +1,61 @@
-// Shows the services as locked rack units. The server only sends names here,
-// never the links, so visitors can see what runs but can't open anything.
-const publicServices = document.getElementById("public-services");
+// Light and dark mode. The page starts in the device's own setting (a tiny
+// script in each page's <head> applies a saved choice before anything shows);
+// the sun/moon button switches it and remembers the choice.
+const themeButton = document.querySelector(".theme-toggle");
 
+function currentTheme() {
+  const saved = document.documentElement.dataset.theme;
+  if (saved) return saved;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function labelThemeButton() {
+  if (!themeButton) return;
+  const next = currentTheme() === "dark" ? "light" : "dark";
+  themeButton.setAttribute("aria-label", `Switch to ${next} mode`);
+  themeButton.title = `Switch to ${next} mode`;
+}
+
+if (themeButton) {
+  labelThemeButton();
+  themeButton.addEventListener("click", () => {
+    const next = currentTheme() === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem("theme", next);
+    } catch (error) {
+      // Private browsing can block storage. The switch still works for this page.
+    }
+    labelThemeButton();
+  });
+}
+
+// Small line icons for each service, matched by name.
+const ICONS = {
+  Jellyfin: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/>',
+  RomM: '<rect x="2.5" y="7" width="19" height="10" rx="5"/><path d="M7 10.5v3M5.5 12h3M15.5 11h.01M17.5 13h.01"/>',
+  Vaultwarden: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/>',
+  "Actual Budget": '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h2"/>',
+  "Pi-hole": '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  "Nginx Proxy Manager": '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/>',
+  phpMyAdmin: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
+  Proxmox: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
+};
+const DEFAULT_ICON = '<rect x="4" y="4" width="16" height="16" rx="3"/>';
+
+function makeIcon(name) {
+  const icon = document.createElement("span");
+  icon.className = "lab-icon";
+  icon.setAttribute("aria-hidden", "true");
+  icon.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[name] || DEFAULT_ICON}</svg>`;
+  return icon;
+}
+
+// The services list on the Homelab page. The server only sends names, so
+// visitors can see what runs but can't open anything.
 function makeRow(service) {
   const row = document.createElement("li");
-  row.className = "service-row is-locked";
-
-  const led = document.createElement("span");
-  led.className = "led is-warn";
-  led.setAttribute("aria-hidden", "true");
+  row.className = "service-row";
 
   const name = document.createElement("span");
   name.className = "tape";
@@ -19,23 +66,42 @@ function makeRow(service) {
 
   const meta = document.createElement("span");
   meta.className = "service-meta";
-  meta.innerHTML = '<span class="meta-text"></span><span>Private</span>';
+  meta.innerHTML =
+    '<span class="meta-text"></span><span class="lock"><svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Private</span>';
   meta.querySelector(".meta-text").textContent = service.kind;
 
-  row.append(led, name, text, meta);
+  row.append(makeIcon(service.name), name, text, meta);
   return row;
 }
 
-if (publicServices) {
+// The compact list in the card on the Home page.
+function makeLabItem(service) {
+  const item = document.createElement("li");
+  const name = document.createElement("span");
+  name.className = "lab-name";
+  name.textContent = service.name;
+  const kind = document.createElement("span");
+  kind.className = "lab-kind";
+  kind.textContent = service.kind;
+  item.append(makeIcon(service.name), name, kind);
+  return item;
+}
+
+const publicServices = document.getElementById("public-services");
+const labList = document.getElementById("lab-list");
+
+if (publicServices || labList) {
   fetch("/services.json")
     .then((response) => (response.ok ? response.json() : []))
     .then((services) => {
       for (const service of services) {
-        publicServices.append(makeRow(service));
+        if (publicServices) publicServices.append(makeRow(service));
+        if (labList) labList.append(makeLabItem(service));
       }
     })
     .catch(() => {
-      publicServices.hidden = true;
+      if (publicServices) publicServices.hidden = true;
     });
 }
 
