@@ -42,7 +42,7 @@ JELLYFIN_URL = "http://192.168.1.56:8096"  # Where Jellyfin runs
 # Only these can be opened. Everything else (like this file) gives a 404.
 PRIVATE_FOLDERS = {"roms", "photos", "movies", "services"}
 PUBLIC_FILES = {"main_page.html", "homelab_page.html", "collections_page.html", "about_page.html",
-                "style.css", "main.js", "cv.pdf"}
+                "style.css", "main.js", "cv.pdf", "favicon.svg"}
 
 # The services shown on the site. Visitors only see the name, kind and
 # description. The links and status checks are only sent after logging in.
@@ -582,19 +582,30 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return "/movies_page.html"
         try:
             if path == "/movies/api":
-                data, _ = jellyfin(
-                    "/Items?IncludeItemTypes=Movie&Recursive=true&SortBy=SortName&Fields=ProductionYear"
-                )
-                movies = [
-                    {
-                        "id": item["Id"],
-                        "name": item.get("Name", ""),
-                        "year": item.get("ProductionYear"),
-                        "server": item.get("ServerId", ""),
-                    }
-                    for item in json.loads(data).get("Items", [])
-                ]
-                body = json.dumps({"jellyfin": JELLYFIN_URL, "movies": movies}).encode()
+                # One tab per Jellyfin library (Movies, Anime...), each with its films and series.
+                data, _ = jellyfin("/Library/VirtualFolders")
+                libraries = []
+                for folder in json.loads(data):
+                    if folder.get("CollectionType") not in (None, "movies", "tvshows", "mixed"):
+                        continue  # Skip music, books and the like
+                    items, _ = jellyfin(
+                        f"/Items?ParentId={folder['ItemId']}&IncludeItemTypes=Movie,Series&Recursive=true"
+                        "&SortBy=SortName&Fields=ProductionYear"
+                    )
+                    libraries.append({
+                        "name": folder.get("Name", "Library"),
+                        "items": [
+                            {
+                                "id": item["Id"],
+                                "name": item.get("Name", ""),
+                                "year": item.get("ProductionYear"),
+                                "series": item.get("Type") == "Series",
+                                "server": item.get("ServerId", ""),
+                            }
+                            for item in json.loads(items).get("Items", [])
+                        ],
+                    })
+                body = json.dumps({"jellyfin": JELLYFIN_URL, "libraries": libraries}).encode()
                 self.send_bytes(body, "application/json")
                 return None
             match = re.fullmatch(r"/movies/poster/([0-9a-f]{32})", path)
@@ -827,6 +838,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.private_response = True
             if folder == "movies":
                 path = self.handle_movies(path)
+            elif folder == "roms" and path.rstrip("/") == "/roms":
+                # The ROMs page lives in the repo. Its game list (roms/roms-data.js)
+                # and the games themselves stay in the roms folder on the server.
+                path = "/roms_page.html"
             elif folder == "services":
                 path = self.handle_services(path)
             if path is None:

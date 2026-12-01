@@ -3,33 +3,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Movies | Opawiks Homelab</title>
+  <title>Movies and anime | Opawiks Homelab</title>
   <meta name="description" content="Private page.">
   <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#120d2e">
+  <link rel="icon" href="/favicon.svg?v=18" type="image/svg+xml">
   <script>
-    // Apply a saved light/dark choice before the page shows, so it never flashes.
-    try { const theme = localStorage.getItem("theme"); if (theme) document.documentElement.dataset.theme = theme; } catch (error) {}
+    // Dark is the default. Apply a saved light choice before the page shows, so it never flashes.
+    try { if (localStorage.getItem("theme") === "light") document.documentElement.dataset.theme = "light"; } catch (error) {}
   </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Montserrat:wght@700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/style.css?v=18">
 </head>
-<body>
-  <!-- The Opawiks mark: a figure above two waves -->
+<body class="page-films">
+  <!-- The Opawiks mark: a port box with two cables coiling out of it -->
   <svg width="0" height="0" style="position: absolute" aria-hidden="true">
-    <symbol id="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
-      <circle cx="12" cy="6.5" r="2.6"/>
-      <path d="M3.5 13.5c2.6 0 2.6-3 5.2-3s2.6 3 5.2 3 2.6-3 5.2-3"/>
-      <path d="M3.5 18.5c2.6 0 2.6-3 5.2-3s2.6 3 5.2 3 2.6-3 5.2-3" opacity="0.6"/>
-    </symbol>
+    <symbol id="mark" viewBox="0 0 96 72"><rect x="3" y="4" width="25" height="64" rx="4.5" fill="#262a66" stroke="#4b5bb3" stroke-width="2"/><path d="M9 6v60" stroke="#4b5bb3" stroke-width="2"/><rect x="13" y="11" width="11" height="11" rx="0.8" fill="#1a1d4d" stroke="#19dcf5" stroke-width="1.6"/><path d="M16 14.2h5v1.6h1.2v2.6h-1.2v1.6h-5z" fill="none" stroke="#19dcf5" stroke-width="0.7" opacity="0.7"/><rect x="13" y="30.5" width="11" height="11" rx="0.8" fill="#1a1d4d" stroke="#c724e8" stroke-width="1.6"/><path d="M16 33.7h5v1.6h1.2v2.6h-1.2v1.6h-5z" fill="none" stroke="#c724e8" stroke-width="0.7" opacity="0.7"/><rect x="13" y="50" width="11" height="11" rx="0.8" fill="#1a1d4d" stroke="#8ef0b4" stroke-width="1.6"/><path d="M16 53.2h5v1.6h1.2v2.6h-1.2v1.6h-5z" fill="none" stroke="#8ef0b4" stroke-width="0.7" opacity="0.7"/><path class="cable cable-a" d="M40 36 C47 36 47 45.5 55 45.5 H66 A11 11 0 1 0 55 34.5 A11 11 0 0 0 58.5 42.5" fill="none" stroke="#c724e8" stroke-width="4.2" stroke-linecap="round"/><path class="cable cable-b" d="M40 55.5 H66 A21 21 0 1 0 45 34.5 Q45 41 49.5 45" fill="none" stroke="#19dcf5" stroke-width="4.2" stroke-linecap="round"/><g fill="#c724e8"><rect x="22.5" y="32.8" width="9" height="6.4" rx="1"/><rect x="31.5" y="33.4" width="1.6" height="5.2"/><rect x="33.9" y="33.4" width="1.6" height="5.2"/><rect x="36.3" y="33.4" width="1.6" height="5.2"/><path d="M37.9 33.8L40.5 34.8V37.2L37.9 38.2z"/><rect x="20.1" y="34.4" width="2.4" height="1"/><rect x="20.1" y="36.6" width="2.4" height="1"/></g><g fill="#19dcf5"><rect x="22.5" y="52.3" width="9" height="6.4" rx="1"/><rect x="31.5" y="52.9" width="1.6" height="5.2"/><rect x="33.9" y="52.9" width="1.6" height="5.2"/><rect x="36.3" y="52.9" width="1.6" height="5.2"/><path d="M37.9 53.3L40.5 54.3V56.7L37.9 57.7z"/><rect x="20.1" y="53.9" width="2.4" height="1"/><rect x="20.1" y="56.1" width="2.4" height="1"/></g></symbol>
   </svg>
 
   <header class="site-header">
     <div class="wrapper header-row">
-      <a class="logo" href="/"><svg class="logo-mark" aria-hidden="true"><use href="#mark"/></svg>Opawiks</a>
+      <a class="logo" href="/" aria-label="Opawiks Homelab, home"><svg class="logo-mark" aria-hidden="true"><use href="#mark"/></svg><span class="logo-words"><strong>Opawiks</strong><small>Homelab</small></span></a>
       <nav aria-label="Main">
         <a href="/">Home</a>
         <a href="/services/">Dashboard</a>
@@ -47,63 +45,94 @@
     </div>
   </header>
 
-  <main class="page-private">
-  <section class="wide banner" aria-labelledby="page-title">
-    <svg class="hero-waves" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 C 240 20, 480 100, 720 60 S 1200 20, 1440 60"/><path d="M0 94 C 240 54, 480 134, 720 94 S 1200 54, 1440 94"/><path d="M0 128 C 240 88, 480 168, 720 128 S 1200 88, 1440 128"/><path d="M0 162 C 240 122, 480 202, 720 162 S 1200 122, 1440 162"/><path d="M0 196 C 240 156, 480 236, 720 196 S 1200 156, 1440 196"/><path d="M0 230 C 240 190, 480 270, 720 230 S 1200 190, 1440 230"/><path d="M0 264 C 240 224, 480 304, 720 264 S 1200 224, 1440 264"/><path d="M0 298 C 240 258, 480 338, 720 298 S 1200 258, 1440 298"/><path d="M0 332 C 240 292, 480 372, 720 332 S 1200 292, 1440 332"/><path d="M0 366 C 240 326, 480 406, 720 366 S 1200 326, 1440 366"/></svg>
+  <main>
+
+  <section class="wide night banner banner-films" aria-labelledby="page-title">
+    <span class="kana" aria-hidden="true">オパウィクス</span>
     <div class="banner-row">
       <div>
-        <h1 id="page-title">Movies</h1>
-        <p id="movie-summary">Loading your library...</p>
+        <a class="back-link" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back to home</a>
+        <h1 id="page-title">Movies <em>&amp;</em> anime</h1>
+        <p id="movie-summary"></p>
+        
       </div>
+      <div class="banner-art" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="46" fill="none" stroke="#19dcf5" stroke-width="4" stroke-dasharray="118 14 150 6" stroke-dashoffset="10"/><circle cx="60" cy="60" r="39" fill="none" stroke="#ff2e93" stroke-width="3.2" stroke-dasharray="98 12 120 15" stroke-dashoffset="-6"/><circle cx="60" cy="56" r="25" fill="#3b1d6e" opacity="0.55"/><path id="kata-arc-films" d="M33 83 A30 30 0 0 0 87 83" fill="none"/><text font-size="9.5" font-weight="700" fill="#ff2e93" letter-spacing="1.5" font-family="'Yu Gothic', 'Hiragino Sans', 'Noto Sans JP', 'Meiryo', sans-serif"><textPath href="#kata-arc-films" startOffset="50%" text-anchor="middle">オパウィクス</textPath></text><path d="M48 32 L62 26 L74 31 L60 37 Z" fill="#ff5aac"/><path d="M48 32 L60 37 L60 72 L48 66 Z" fill="#ff2e93"/><path d="M60 37 L74 31 L74 65 L60 72 Z" fill="#b8136e"/><path d="M50.5 40 L57.5 43 M50.5 48 L57.5 51 M50.5 56 L57.5 59" stroke="#7a0b4b" stroke-width="1.6"/><rect x="51" y="36.5" width="3.4" height="2.2" fill="#fff" transform="skewY(22)" transform-origin="51 36.5"/><path class="blade" d="M20 104 L92 20 L100 12 L95 24 L26 103 Z" fill="#19dcf5"/><path d="M29 98 L94 21" stroke="#0a8fd6" stroke-width="2" opacity="0.7"/><path d="M96 38 l10 -6 -6 9 z M104 50 l9 -1 -8 4 z M14 70 l-8 4 9 -1 z" fill="#19dcf5"/><path d="M100 26 l7 -3 -5 5 z M18 80 l-7 6 9 -3 z" fill="#ff2e93"/></svg></div>
     </div>
   </section>
-  <div class="wrapper page-body">
 
-    <div class="toolbar">
-      <input type="search" id="movie-search" placeholder="Search movies" aria-label="Search movies">
+    <div class="wrapper page-body">
+      <div class="tabs-row">
+        <div class="tabs" role="tablist" aria-label="Library" id="library-tabs"></div>
+        <input class="search" type="search" id="movie-search" placeholder="Search this library" aria-label="Search this library">
+      </div>
+
+      <div class="movie-grid" id="movie-grid" role="tabpanel"></div>
+      <p class="empty" id="movie-empty" hidden>Nothing matches that search.</p>
     </div>
-
-    <div class="movie-grid" id="movie-grid"></div>
-    <p class="empty" id="movie-empty" hidden>No movies match that search.</p>
-  </div>
   </main>
 
   <script>
-    // Gets the movie list from the server, which asks Jellyfin.
+    // Gets the libraries (Movies, Anime...) from the server, which asks Jellyfin.
     const grid = document.getElementById("movie-grid");
     const summary = document.getElementById("movie-summary");
     const search = document.getElementById("movie-search");
     const empty = document.getElementById("movie-empty");
-    let movies = [];
+    const tabs = document.getElementById("library-tabs");
+    summary.textContent = "Loading the library...";
+    let libraries = [];
+    let current = 0;
     let jellyfin = "";
 
-    // Makes one card per movie. Clicking it opens the movie in Jellyfin.
-    function show(list) {
+    // One card per film or series. Clicking it opens it in Jellyfin.
+    function show() {
+      const library = libraries[current];
+      const text = search.value.trim().toLowerCase();
+      const list = library ? library.items.filter((item) => item.name.toLowerCase().includes(text)) : [];
       grid.innerHTML = "";
-      empty.hidden = list.length > 0 || movies.length === 0;
-      for (const movie of list) {
+      empty.hidden = list.length > 0 || !library || library.items.length === 0;
+      for (const item of list) {
         const card = document.createElement("a");
         card.className = "movie-card";
-        card.href = `${jellyfin}/web/#/details?id=${movie.id}&serverId=${movie.server}`;
+        card.href = `${jellyfin}/web/#/details?id=${item.id}&serverId=${item.server}`;
         card.target = "_blank";
         card.rel = "noopener";
 
         const poster = document.createElement("div");
         poster.className = "movie-poster";
         const image = document.createElement("img");
-        image.src = `/movies/poster/${movie.id}`;
+        image.src = `/movies/poster/${item.id}`;
         image.alt = "";
         image.loading = "lazy";
         image.onerror = () => image.remove(); // No poster: keep the empty box
         poster.append(image);
+        if (item.series) {
+          const badge = document.createElement("span");
+          badge.className = "movie-badge";
+          badge.textContent = "Series";
+          poster.append(badge);
+        }
 
         const name = document.createElement("span");
         name.className = "movie-name";
-        name.textContent = movie.year ? `${movie.name} (${movie.year})` : movie.name;
-
+        name.textContent = item.name;
         card.append(poster, name);
+        if (item.year) {
+          const year = document.createElement("span");
+          year.className = "movie-year";
+          year.textContent = item.year;
+          card.append(year);
+        }
         grid.append(card);
       }
+    }
+
+    function pick(index) {
+      current = index;
+      for (const [i, tab] of [...tabs.children].entries()) {
+        tab.setAttribute("aria-selected", String(i === index));
+        tab.tabIndex = i === index ? 0 : -1;
+      }
+      show();
     }
 
     fetch("/movies/api")
@@ -113,20 +142,35 @@
       })
       .then((data) => {
         jellyfin = data.jellyfin;
-        movies = data.movies;
-        const word = movies.length === 1 ? "movie" : "movies";
-        summary.textContent = `${movies.length} ${word}. Click one to watch it in Jellyfin.`;
-        show(movies);
+        libraries = data.libraries || [];
+        for (const [index, library] of libraries.entries()) {
+          const tab = document.createElement("button");
+          tab.type = "button";
+          tab.className = "tab";
+          tab.setAttribute("role", "tab");
+          tab.textContent = library.name;
+          const count = document.createElement("small");
+          count.textContent = library.items.length;
+          tab.append(count);
+          tab.addEventListener("click", () => pick(index));
+          tab.addEventListener("keydown", (event) => {
+            if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+            const next = (index + (event.key === "ArrowRight" ? 1 : -1) + libraries.length) % libraries.length;
+            pick(next);
+            tabs.children[next].focus();
+          });
+          tabs.append(tab);
+        }
+        const total = libraries.reduce((sum, library) => sum + library.items.length, 0);
+        summary.textContent = `${total} titles across ${libraries.length} ${libraries.length === 1 ? "library" : "libraries"}. Pick one to watch it in Jellyfin.`;
+        if (libraries.length) pick(0);
       })
       .catch(() => {
         summary.textContent = "Couldn't reach Jellyfin. Check it's running on the dashboard.";
       });
 
-    search.addEventListener("input", () => {
-      const text = search.value.trim().toLowerCase();
-      show(movies.filter((movie) => movie.name.toLowerCase().includes(text)));
-    });
+    search.addEventListener("input", show);
   </script>
-  <script src="/main.js?v=17"></script>
+  <script src="/main.js?v=18"></script>
 </body>
 </html>

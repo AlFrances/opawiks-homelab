@@ -6,30 +6,28 @@
   <title>{{title}} | Opawiks Homelab</title>
   <meta name="description" content="No access.">
   <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#120d2e">
+  <link rel="icon" href="/favicon.svg?v=18" type="image/svg+xml">
   <script>
-    // Apply a saved light/dark choice before the page shows, so it never flashes.
-    try { const theme = localStorage.getItem("theme"); if (theme) document.documentElement.dataset.theme = theme; } catch (error) {}
+    // Dark is the default. Apply a saved light choice before the page shows, so it never flashes.
+    try { if (localStorage.getItem("theme") === "light") document.documentElement.dataset.theme = "light"; } catch (error) {}
   </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Montserrat:wght@700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/style.css?v=18">
 </head>
 <body>
-  <!-- The Opawiks mark: a figure above two waves -->
+  <!-- The Opawiks mark: a port box with two cables coiling out of it -->
   <svg width="0" height="0" style="position: absolute" aria-hidden="true">
-    <symbol id="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
-      <circle cx="12" cy="6.5" r="2.6"/>
-      <path d="M3.5 13.5c2.6 0 2.6-3 5.2-3s2.6 3 5.2 3 2.6-3 5.2-3"/>
-      <path d="M3.5 18.5c2.6 0 2.6-3 5.2-3s2.6 3 5.2 3 2.6-3 5.2-3" opacity="0.6"/>
-    </symbol>
+    <symbol id="mark" viewBox="0 0 96 72"><rect x="3" y="4" width="25" height="64" rx="4.5" fill="#262a66" stroke="#4b5bb3" stroke-width="2"/><path d="M9 6v60" stroke="#4b5bb3" stroke-width="2"/><rect x="13" y="11" width="11" height="11" rx="0.8" fill="#1a1d4d" stroke="#19dcf5" stroke-width="1.6"/><path d="M16 14.2h5v1.6h1.2v2.6h-1.2v1.6h-5z" fill="none" stroke="#19dcf5" stroke-width="0.7" opacity="0.7"/><rect x="13" y="30.5" width="11" height="11" rx="0.8" fill="#1a1d4d" stroke="#c724e8" stroke-width="1.6"/><path d="M16 33.7h5v1.6h1.2v2.6h-1.2v1.6h-5z" fill="none" stroke="#c724e8" stroke-width="0.7" opacity="0.7"/><rect x="13" y="50" width="11" height="11" rx="0.8" fill="#1a1d4d" stroke="#8ef0b4" stroke-width="1.6"/><path d="M16 53.2h5v1.6h1.2v2.6h-1.2v1.6h-5z" fill="none" stroke="#8ef0b4" stroke-width="0.7" opacity="0.7"/><path class="cable cable-a" d="M40 36 C47 36 47 45.5 55 45.5 H66 A11 11 0 1 0 55 34.5 A11 11 0 0 0 58.5 42.5" fill="none" stroke="#c724e8" stroke-width="4.2" stroke-linecap="round"/><path class="cable cable-b" d="M40 55.5 H66 A21 21 0 1 0 45 34.5 Q45 41 49.5 45" fill="none" stroke="#19dcf5" stroke-width="4.2" stroke-linecap="round"/><g fill="#c724e8"><rect x="22.5" y="32.8" width="9" height="6.4" rx="1"/><rect x="31.5" y="33.4" width="1.6" height="5.2"/><rect x="33.9" y="33.4" width="1.6" height="5.2"/><rect x="36.3" y="33.4" width="1.6" height="5.2"/><path d="M37.9 33.8L40.5 34.8V37.2L37.9 38.2z"/><rect x="20.1" y="34.4" width="2.4" height="1"/><rect x="20.1" y="36.6" width="2.4" height="1"/></g><g fill="#19dcf5"><rect x="22.5" y="52.3" width="9" height="6.4" rx="1"/><rect x="31.5" y="52.9" width="1.6" height="5.2"/><rect x="33.9" y="52.9" width="1.6" height="5.2"/><rect x="36.3" y="52.9" width="1.6" height="5.2"/><path d="M37.9 53.3L40.5 54.3V56.7L37.9 57.7z"/><rect x="20.1" y="53.9" width="2.4" height="1"/><rect x="20.1" y="56.1" width="2.4" height="1"/></g></symbol>
   </svg>
 
   <header class="site-header">
     <div class="wrapper header-row">
-      <a class="logo" href="/"><svg class="logo-mark" aria-hidden="true"><use href="#mark"/></svg>Opawiks</a>
+      <a class="logo" href="/" aria-label="Opawiks Homelab, home"><svg class="logo-mark" aria-hidden="true"><use href="#mark"/></svg><span class="logo-words"><strong>Opawiks</strong><small>Homelab</small></span></a>
       <nav aria-label="Main">
         <a href="/">Home</a>
         <button class="theme-toggle" type="button" aria-label="Switch between light and dark mode">
@@ -53,6 +51,6 @@
       </div>
     </div>
   </main>
-  <script src="/main.js?v=17"></script>
+  <script src="/main.js?v=18"></script>
 </body>
 </html>

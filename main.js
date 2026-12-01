@@ -1,12 +1,10 @@
-// Light and dark mode. The page starts in the device's own setting (a tiny
-// script in each page's <head> applies a saved choice before anything shows);
-// the sun/moon button switches it and remembers the choice.
+// Light and dark mode. Dark is the default (a tiny script in each page's <head>
+// applies a saved light choice before anything shows); the sun/moon button
+// switches it and remembers the choice.
 const themeButton = document.querySelector(".theme-toggle");
 
 function currentTheme() {
-  const saved = document.documentElement.dataset.theme;
-  if (saved) return saved;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
 }
 
 function labelThemeButton() {
@@ -20,7 +18,8 @@ if (themeButton) {
   labelThemeButton();
   themeButton.addEventListener("click", () => {
     const next = currentTheme() === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
+    if (next === "light") document.documentElement.dataset.theme = "light";
+    else delete document.documentElement.dataset.theme;
     try {
       localStorage.setItem("theme", next);
     } catch (error) {
@@ -51,27 +50,37 @@ function makeIcon(name) {
   return icon;
 }
 
-// The services list on the Homelab page. The server only sends names, so
-// visitors can see what runs but can't open anything.
+// Each kind of service gets the colour of one cable in the logo.
+const PORT_COLOURS = {
+  Media: "is-pink", Games: "is-magenta", Passwords: "is-mint", Finance: "is-mint",
+  Database: "is-magenta", Network: "", Server: "",
+};
+
+// The services list on the Homelab page, drawn as a patch panel: one port per
+// service. The server only sends names, so visitors can see what runs but
+// can't open anything.
 function makeRow(service) {
   const row = document.createElement("li");
-  row.className = "service-row";
+
+  const port = document.createElement("span");
+  port.className = `port ${PORT_COLOURS[service.kind] || ""}`;
+  port.setAttribute("aria-hidden", "true");
 
   const name = document.createElement("span");
-  name.className = "tape";
+  name.className = "patch-name";
   name.textContent = service.name;
 
   const text = document.createElement("p");
   text.textContent = service.description;
 
   const meta = document.createElement("span");
-  meta.className = "service-meta";
+  meta.className = "patch-meta";
   meta.innerHTML =
     '<span class="meta-text"></span><span class="lock"><svg viewBox="0 0 24 24" aria-hidden="true">' +
     '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Private</span>';
   meta.querySelector(".meta-text").textContent = service.kind;
 
-  row.append(makeIcon(service.name), name, text, meta);
+  row.append(port, name, text, meta);
   return row;
 }
 
@@ -162,13 +171,13 @@ if (loginButton || pageLogout) {
         loginButton.replaceWith(form);
       }
 
-      for (const drawer of document.querySelectorAll(".drawer")) {
-        const folder = new URL(drawer.href).pathname.replaceAll("/", "");
-        const allowed = session.access && session.access[folder];
-        const foot = drawer.querySelector(".drawer-foot > span");
-        if (!foot) continue;
-        foot.innerHTML = `<span class="led ${allowed ? "is-on" : "is-off"}"></span>`;
-        foot.append(allowed ? "Open to you" : "No access yet");
+      // Cards for Movies, ROMs and Photos say whether this account can open them
+      for (const card of document.querySelectorAll("[data-folder]")) {
+        const allowed = session.access && session.access[card.dataset.folder];
+        const state = card.querySelector(".room-state");
+        if (!state) continue;
+        state.innerHTML = `<span class="led ${allowed ? "is-on" : "is-off"}"></span>`;
+        state.append(allowed ? "Open to you" : "No access yet");
       }
     })
     .catch(() => {});
