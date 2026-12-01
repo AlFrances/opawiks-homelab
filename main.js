@@ -87,7 +87,8 @@ if (loginButton || pageLogout) {
       if (session.admin) {
         loginButton.href = "/services/";
         loginButton.textContent = "Open dashboard";
-        loginButton.after(form);
+        // The filled button stays last, so Log out goes before it.
+        loginButton.before(form);
       } else {
         loginButton.replaceWith(form);
         const dashboardButton = document.getElementById("dashboard-button");
