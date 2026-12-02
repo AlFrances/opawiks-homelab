@@ -1126,6 +1126,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         target = f"{settings['url']}/auth/v1/authorize?" + urlencode({
             "provider": "google", "redirect_to": back,
             "code_challenge": challenge, "code_challenge_method": "s256",
+            # Always show Google's account chooser, so you can switch between accounts
+            "prompt": "select_account",
         })
         # The verifier waits in a short-lived cookie until Google sends the visitor back
         self.redirect(target, [self.cookie_text(verifier, 600, name="pkce"),
