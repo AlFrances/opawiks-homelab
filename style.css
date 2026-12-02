@@ -4830,3 +4830,36 @@ a.service-row:hover {
     padding: 1.15rem;
   }
 }
+
+/* Tools I use at work */
+.tools {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+}
+
+.tools div {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.tools dt {
+  color: var(--text-3);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.tools dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.tools-card .tape {
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+}
+
+.skills {
+  align-items: start;
+}
