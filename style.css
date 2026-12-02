@@ -4056,3 +4056,202 @@ a.service-row:hover {
   background: rgba(255, 255, 255, 0.1);
   box-shadow: none;
 }
+
+/* ---------- About: the CV as a page ---------- */
+.cv {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  align-items: start;
+  gap: 3rem;
+}
+
+.cv-main {
+  display: grid;
+  gap: 3rem;
+}
+
+.cv-title {
+  margin-bottom: 1.25rem;
+  font-size: 1.6rem;
+}
+
+/* The timeline is a cable running down, with a port at each stop */
+.timeline {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline::before {
+  content: "";
+  position: absolute;
+  top: 0.6rem;
+  bottom: 0.6rem;
+  left: 0.65rem;
+  width: 3px;
+  background: linear-gradient(180deg, var(--primary), var(--magenta));
+  border-radius: 3px;
+  opacity: 0.6;
+}
+
+.stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr);
+  gap: 1.1rem;
+  padding-bottom: 1.75rem;
+}
+
+.stop:last-child {
+  padding-bottom: 0;
+}
+
+.stop .port {
+  grid-row: auto;
+  margin-top: 0.15rem;
+  background: var(--bg);
+}
+
+.stop h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.125rem;
+}
+
+.now {
+  padding: 0.1rem 0.55rem;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-family: var(--font);
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+.stop-meta {
+  margin-top: 0.2rem;
+  color: var(--text-3);
+  font-size: 0.9375rem;
+}
+
+.stop-points {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.7rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--text-2);
+}
+
+.stop-points li::marker {
+  color: var(--primary);
+}
+
+.projects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.project {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.35rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+}
+
+.project p {
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+
+.project .tag-row {
+  margin-top: auto;
+  padding-top: 0.4rem;
+}
+
+.cv-side {
+  position: sticky;
+  top: 5.5rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.cv-card {
+  padding: 1.35rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+}
+
+.cv-card h2 {
+  margin-bottom: 0.85rem;
+  font-size: 1.1rem;
+}
+
+.levels {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.levels li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.levels small {
+  flex: none;
+  color: var(--text-3);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.cv-contact {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.cv-contact h2 {
+  margin-bottom: 0;
+}
+
+.cv-contact a:not(.button) {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+@media (max-width: 960px) {
+  .cv {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cv-side {
+    position: static;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .cv-side,
+  .projects {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .banner h1 {
+    font-size: clamp(2.1rem, 9vw, 2.6rem);
+  }
+}
