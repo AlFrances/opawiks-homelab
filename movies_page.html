@@ -84,6 +84,32 @@
     </div>
   </main>
 
+  <dialog class="connect" id="connect" aria-labelledby="connect-title">
+    <div class="connect-art" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="46" fill="none" stroke="#19dcf5" stroke-width="4" stroke-dasharray="118 14 150 6" stroke-dashoffset="10"/><circle cx="60" cy="60" r="39" fill="none" stroke="#ff2e93" stroke-width="3.2" stroke-dasharray="98 12 120 15" stroke-dashoffset="-6"/><circle cx="60" cy="56" r="25" fill="#3b1d6e" opacity="0.55"/><path id="kata-arc-dialog" d="M33 83 A30 30 0 0 0 87 83" fill="none"/><text font-size="9.5" font-weight="700" fill="#ff2e93" letter-spacing="1.5" font-family="'Yu Gothic', 'Hiragino Sans', 'Noto Sans JP', 'Meiryo', sans-serif"><textPath href="#kata-arc-dialog" startOffset="50%" text-anchor="middle">オパウィクス</textPath></text><path d="M48 32 L62 26 L74 31 L60 37 Z" fill="#ff5aac"/><path d="M48 32 L60 37 L60 72 L48 66 Z" fill="#ff2e93"/><path d="M60 37 L74 31 L74 65 L60 72 Z" fill="#b8136e"/><path d="M50.5 40 L57.5 43 M50.5 48 L57.5 51 M50.5 56 L57.5 59" stroke="#7a0b4b" stroke-width="1.6"/><rect x="51" y="36.5" width="3.4" height="2.2" fill="#fff" transform="skewY(22)" transform-origin="51 36.5"/><path class="blade" d="M20 104 L92 20 L100 12 L95 24 L26 103 Z" fill="#19dcf5"/><path d="M29 98 L94 21" stroke="#0a8fd6" stroke-width="2" opacity="0.7"/><path d="M96 38 l10 -6 -6 9 z M104 50 l9 -1 -8 4 z M14 70 l-8 4 9 -1 z" fill="#19dcf5"/><path d="M100 26 l7 -3 -5 5 z M18 80 l-7 6 9 -3 z" fill="#ff2e93"/></svg></div>
+    <div id="connect-steps">
+      <h2 id="connect-title">Connect to Tailscale to watch</h2>
+      <p class="connect-movie" id="connect-movie"></p>
+      <ol>
+        <li>Install the free <a href="https://tailscale.com/download" target="_blank" rel="noopener">Tailscale app</a>.</li>
+        <li>Ask the admin for an invite and accept it.</li>
+        <li>Turn Tailscale on, then come back here.</li>
+      </ol>
+      <p class="connect-status" id="connect-status" role="status"></p>
+      <div class="connect-actions">
+        <button class="button" type="button" id="connect-retry">I'm connected, try again</button>
+        <button class="button button-quiet" type="button" id="connect-close">Close</button>
+      </div>
+    </div>
+    <div id="connect-ready" hidden>
+      <h2>You're connected</h2>
+      <p>Your movie is ready in Jellyfin.</p>
+      <div class="connect-actions">
+        <a class="button" id="connect-open" href="#" target="_blank" rel="noopener">Open the movie</a>
+        <button class="button button-quiet" type="button" id="connect-done">Close</button>
+      </div>
+    </div>
+  </dialog>
+
   <script>
     // Gets the libraries (Movies, Anime...) from the server, which asks Jellyfin.
     const grid = document.getElementById("movie-grid");
@@ -95,6 +121,33 @@
     let libraries = [];
     let current = 0;
     let jellyfin = "";
+    let remote = "";
+    let atHome = false;
+    let base = null; // The Jellyfin address that works from this device, or null
+    let pending = null; // The movie someone clicked before they were connected
+
+    // Loads one tiny poster from Jellyfin. If it arrives, Jellyfin is reachable from here.
+    function canReach(url, id) {
+      return new Promise((resolve) => {
+        if (!url || !id) return resolve(false);
+        const probe = new Image();
+        const timer = setTimeout(() => resolve(false), 3500);
+        probe.onload = () => { clearTimeout(timer); resolve(true); };
+        probe.onerror = () => { clearTimeout(timer); resolve(false); };
+        probe.src = `${url}/Items/${id}/Images/Primary?maxHeight=8&t=${Date.now()}`;
+      });
+    }
+
+    // Tailscale first (works anywhere), then the home address (only at home).
+    async function findJellyfin() {
+      const first = libraries.flatMap((library) => library.items)[0];
+      if (await canReach(remote, first && first.id)) return remote;
+      return atHome ? jellyfin : null;
+    }
+
+    function movieLink(item) {
+      return `${base}/web/#/details?id=${item.id}&serverId=${item.server}`;
+    }
 
     // One card per film or series. Clicking it opens it in Jellyfin.
     function show() {
@@ -106,9 +159,14 @@
       for (const item of list) {
         const card = document.createElement("a");
         card.className = "movie-card";
-        card.href = `${jellyfin}/web/#/details?id=${item.id}&serverId=${item.server}`;
+        card.href = base ? movieLink(item) : "#";
         card.target = "_blank";
         card.rel = "noopener";
+        card.addEventListener("click", (event) => {
+          if (base) return; // Connected: the link opens Jellyfin
+          event.preventDefault();
+          askToConnect(item);
+        });
 
         const poster = document.createElement("div");
         poster.className = "movie-poster";
@@ -155,11 +213,17 @@
       })
       .then((data) => {
         jellyfin = data.jellyfin;
+        remote = data.remote || "";
+        atHome = Boolean(data.atHome);
         libraries = data.libraries || [];
-        // Away from home: explain how to get in. Hidden for good once dismissed.
-        let hidden = false;
-        try { hidden = localStorage.getItem("watchTipHidden") === "1"; } catch (error) {}
-        if (data.atHome === false && !hidden) document.getElementById("watch-tip").hidden = false;
+        findJellyfin().then((found) => {
+          base = found;
+          show();
+          // Can't reach Jellyfin: explain how to get in. Hidden for good once dismissed.
+          let hidden = false;
+          try { hidden = localStorage.getItem("watchTipHidden") === "1"; } catch (error) {}
+          if (!base && !hidden) document.getElementById("watch-tip").hidden = false;
+        });
         for (const [index, library] of libraries.entries()) {
           const tab = document.createElement("button");
           tab.type = "button";
@@ -187,6 +251,42 @@
       });
 
     search.addEventListener("input", show);
+    // The "connect first" box
+    const dialog = document.getElementById("connect");
+    const status = document.getElementById("connect-status");
+    const retry = document.getElementById("connect-retry");
+
+    function askToConnect(item) {
+      pending = item;
+      document.getElementById("connect-movie").textContent = `To play ${item.name}, this device needs to reach the home server.`;
+      document.getElementById("connect-steps").hidden = false;
+      document.getElementById("connect-ready").hidden = true;
+      status.textContent = "";
+      dialog.showModal();
+    }
+
+    retry.addEventListener("click", async () => {
+      retry.disabled = true;
+      status.textContent = "Checking...";
+      base = await findJellyfin();
+      retry.disabled = false;
+      if (!base) {
+        status.textContent = "Still can't reach it. Check Tailscale is on and the invite is accepted.";
+        return;
+      }
+      show(); // Every card now links straight to Jellyfin
+      document.getElementById("watch-tip").hidden = true;
+      document.getElementById("connect-open").href = movieLink(pending);
+      document.getElementById("connect-steps").hidden = true;
+      document.getElementById("connect-ready").hidden = false;
+      document.getElementById("connect-open").focus();
+    });
+
+    for (const id of ["connect-close", "connect-done"]) {
+      document.getElementById(id).addEventListener("click", () => dialog.close());
+    }
+    document.getElementById("connect-open").addEventListener("click", () => dialog.close());
+
     document.getElementById("watch-tip-hide").addEventListener("click", () => {
       document.getElementById("watch-tip").hidden = true;
       try { localStorage.setItem("watchTipHidden", "1"); } catch (error) {}

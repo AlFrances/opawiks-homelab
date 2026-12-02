@@ -3972,3 +3972,87 @@ a.service-row:hover {
     grid-column: 1 / -1;
   }
 }
+
+/* ---------- Movies: "connect to Tailscale" box ---------- */
+.connect {
+  width: min(100% - 2rem, 34rem);
+  padding: 2rem;
+  background:
+    linear-gradient(118deg, transparent 74%, rgba(255, 61, 154, 0.14) 74% 77%, transparent 77%),
+    var(--night);
+  color: var(--night-text);
+  border: 1px solid rgba(255, 61, 154, 0.5);
+  border-radius: 22px;
+  box-shadow: 0 30px 80px -30px #ff3d9a;
+}
+
+.connect::backdrop {
+  background: rgba(8, 5, 24, 0.7);
+  backdrop-filter: blur(4px);
+}
+
+.connect-art {
+  width: 4.5rem;
+  margin-bottom: 1rem;
+}
+
+.connect-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.connect h2 {
+  color: var(--night-text);
+  font-size: 1.45rem;
+}
+
+.connect p {
+  margin-top: 0.5rem;
+  color: var(--night-text-2);
+}
+
+.connect ol {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1.1rem 0 0;
+  padding-left: 1.3rem;
+  color: var(--night-text);
+}
+
+.connect ol a {
+  color: #5fe7f9;
+}
+
+.connect-status {
+  min-height: 1.5rem;
+  font-size: 0.9375rem;
+}
+
+.connect-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+
+.connect .button {
+  background: #ff3d9a;
+  color: #fff;
+}
+
+.connect .button:hover {
+  background: #ff6fb4;
+  box-shadow: 0 0 0 1px rgba(255, 61, 154, 0.5), 0 0 24px -4px rgba(255, 61, 154, 0.7);
+}
+
+.connect .button-quiet {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--night-text);
+  border-color: rgba(195, 187, 236, 0.35);
+}
+
+.connect .button-quiet:hover {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+}

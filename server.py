@@ -39,6 +39,7 @@ SESSION_SECONDS = 12 * 60 * 60  # Longest a normal login lasts (it also ends whe
 REMEMBER_SECONDS = 30 * 24 * 60 * 60  # How long "Remember me" keeps you logged in
 USE_HTTPS = False  # Set to True once the site runs on https://
 JELLYFIN_URL = "http://192.168.1.56:8096"  # Where Jellyfin runs
+JELLYFIN_REMOTE = "https://jellyfin.tailea811d.ts.net"  # Jellyfin over Tailscale, for friends away from home
 ROMM_URL = "http://192.168.1.57"  # Where this server reaches RomM
 ROMM_LINK = "http://romm.home.arpa"  # Where your browser opens RomM
 
@@ -717,7 +718,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                             for item in json.loads(items).get("Items", [])
                         ],
                     })
-                body = json.dumps({"jellyfin": JELLYFIN_URL, "libraries": libraries, "atHome": self.at_home()}).encode()
+                body = json.dumps({"jellyfin": JELLYFIN_URL, "remote": JELLYFIN_REMOTE,
+                                   "libraries": libraries, "atHome": self.at_home()}).encode()
                 self.send_bytes(body, "application/json")
                 return None
             match = re.fullmatch(r"/movies/poster/([0-9a-f]{32})", path)
