@@ -182,3 +182,27 @@ if (loginButton || pageLogout) {
     })
     .catch(() => {});
 }
+
+// Library pages (Movies, ROMs) use the dashboard sidebar. Fill in the name,
+// show the dashboard links only to the admin, and hide pages this account can't open.
+const librarySidebar = document.querySelector(".sidebar[data-library]");
+if (librarySidebar) {
+  fetch("/session.json", { cache: "no-store" })
+    .then((response) => (response.ok ? response.json() : {}))
+    .then((session) => {
+      if (!session.loggedIn) return;
+      const name = document.getElementById("side-name");
+      if (name && session.name) name.textContent = session.name;
+      for (const item of librarySidebar.querySelectorAll("[data-admin]")) item.hidden = !session.admin;
+      for (const link of librarySidebar.querySelectorAll("[data-folder]")) {
+        link.hidden = !session.admin && !(session.access && session.access[link.dataset.folder]);
+      }
+      // On phones the menu is a scrolling row: bring the current page into view
+      const current = librarySidebar.querySelector('.side-nav [aria-current="page"]');
+      const nav = librarySidebar.querySelector(".side-nav");
+      if (current && nav && nav.scrollWidth > nav.clientWidth) {
+        nav.scrollLeft = current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2;
+      }
+    })
+    .catch(() => {});
+}

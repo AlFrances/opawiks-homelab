@@ -4863,3 +4863,32 @@ a.service-row:hover {
 .skills {
   align-items: start;
 }
+
+/* ---------- Movies and ROMs inside the sidebar layout ---------- */
+.app-library .app-main .wide {
+  width: 100%;
+  margin-top: 1.25rem;
+}
+
+.app-library .app-main .wrapper {
+  width: 100%;
+}
+
+.app-library .page-mark {
+  z-index: 0;
+}
+
+.app-library .app-main {
+  position: relative;
+  isolation: isolate;
+}
+
+.app-library .app-main > * {
+  position: relative;
+  z-index: 1;
+}
+
+.app-library .app-main > .page-mark {
+  position: fixed;
+  z-index: -1;
+}
