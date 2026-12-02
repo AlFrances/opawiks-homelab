@@ -13,6 +13,7 @@ import hashlib
 import hmac
 import html
 import http.server
+import ipaddress
 import json
 import os
 import posixpath
@@ -604,6 +605,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def client_ip(self):
         return self.client_address[0]
 
+    def at_home(self):
+        """True for visitors on the home network or Tailscale, who can reach Jellyfin.
+        Anyone coming in through Cloudflare (the public domain) counts as away."""
+        if self.headers.get("CF-Connecting-IP"):
+            return False
+        try:
+            ip = ipaddress.ip_address(self.client_address[0])
+        except ValueError:
+            return False
+        return ip.is_private or ip.is_loopback or ip in ipaddress.ip_network("100.64.0.0/10")
+
     def read_cookie(self, name):
         cookie = SimpleCookie()
         try:
@@ -705,7 +717,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                             for item in json.loads(items).get("Items", [])
                         ],
                     })
-                body = json.dumps({"jellyfin": JELLYFIN_URL, "libraries": libraries}).encode()
+                body = json.dumps({"jellyfin": JELLYFIN_URL, "libraries": libraries, "atHome": self.at_home()}).encode()
                 self.send_bytes(body, "application/json")
                 return None
             match = re.fullmatch(r"/movies/poster/([0-9a-f]{32})", path)

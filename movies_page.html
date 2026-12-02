@@ -62,6 +62,18 @@
 
     <div class="page-mark" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="46" fill="none" stroke="#19dcf5" stroke-width="4" stroke-dasharray="118 14 150 6" stroke-dashoffset="10"/><circle cx="60" cy="60" r="39" fill="none" stroke="#ff2e93" stroke-width="3.2" stroke-dasharray="98 12 120 15" stroke-dashoffset="-6"/><circle cx="60" cy="56" r="25" fill="#3b1d6e" opacity="0.55"/><path id="kata-arc-page" d="M33 83 A30 30 0 0 0 87 83" fill="none"/><text font-size="9.5" font-weight="700" fill="#ff2e93" letter-spacing="1.5" font-family="'Yu Gothic', 'Hiragino Sans', 'Noto Sans JP', 'Meiryo', sans-serif"><textPath href="#kata-arc-page" startOffset="50%" text-anchor="middle">オパウィクス</textPath></text><path d="M48 32 L62 26 L74 31 L60 37 Z" fill="#ff5aac"/><path d="M48 32 L60 37 L60 72 L48 66 Z" fill="#ff2e93"/><path d="M60 37 L74 31 L74 65 L60 72 Z" fill="#b8136e"/><path d="M50.5 40 L57.5 43 M50.5 48 L57.5 51 M50.5 56 L57.5 59" stroke="#7a0b4b" stroke-width="1.6"/><rect x="51" y="36.5" width="3.4" height="2.2" fill="#fff" transform="skewY(22)" transform-origin="51 36.5"/><path class="blade" d="M20 104 L92 20 L100 12 L95 24 L26 103 Z" fill="#19dcf5"/><path d="M29 98 L94 21" stroke="#0a8fd6" stroke-width="2" opacity="0.7"/><path d="M96 38 l10 -6 -6 9 z M104 50 l9 -1 -8 4 z M14 70 l-8 4 9 -1 z" fill="#19dcf5"/><path d="M100 26 l7 -3 -5 5 z M18 80 l-7 6 9 -3 z" fill="#ff2e93"/></svg></div>
     <div class="wrapper page-body">
+      <aside class="watch-tip" id="watch-tip" aria-labelledby="watch-tip-title" hidden>
+        <div class="watch-tip-art" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="46" fill="none" stroke="#19dcf5" stroke-width="4" stroke-dasharray="118 14 150 6" stroke-dashoffset="10"/><circle cx="60" cy="60" r="39" fill="none" stroke="#ff2e93" stroke-width="3.2" stroke-dasharray="98 12 120 15" stroke-dashoffset="-6"/><circle cx="60" cy="56" r="25" fill="#3b1d6e" opacity="0.55"/><path id="kata-arc-tip" d="M33 83 A30 30 0 0 0 87 83" fill="none"/><text font-size="9.5" font-weight="700" fill="#ff2e93" letter-spacing="1.5" font-family="'Yu Gothic', 'Hiragino Sans', 'Noto Sans JP', 'Meiryo', sans-serif"><textPath href="#kata-arc-tip" startOffset="50%" text-anchor="middle">オパウィクス</textPath></text><path d="M48 32 L62 26 L74 31 L60 37 Z" fill="#ff5aac"/><path d="M48 32 L60 37 L60 72 L48 66 Z" fill="#ff2e93"/><path d="M60 37 L74 31 L74 65 L60 72 Z" fill="#b8136e"/><path d="M50.5 40 L57.5 43 M50.5 48 L57.5 51 M50.5 56 L57.5 59" stroke="#7a0b4b" stroke-width="1.6"/><rect x="51" y="36.5" width="3.4" height="2.2" fill="#fff" transform="skewY(22)" transform-origin="51 36.5"/><path class="blade" d="M20 104 L92 20 L100 12 L95 24 L26 103 Z" fill="#19dcf5"/><path d="M29 98 L94 21" stroke="#0a8fd6" stroke-width="2" opacity="0.7"/><path d="M96 38 l10 -6 -6 9 z M104 50 l9 -1 -8 4 z M14 70 l-8 4 9 -1 z" fill="#19dcf5"/><path d="M100 26 l7 -3 -5 5 z M18 80 l-7 6 9 -3 z" fill="#ff2e93"/></svg></div>
+        <div>
+          <h2 id="watch-tip-title">Want to watch these?</h2>
+          <p>The movies play from my home server, so you need the free Tailscale app. Install it, then ask the admin for an invite.</p>
+        </div>
+        <div class="watch-tip-actions">
+          <a class="button" href="https://tailscale.com/download" target="_blank" rel="noopener">Get Tailscale</a>
+          <button class="button button-quiet" type="button" id="watch-tip-hide">Hide</button>
+        </div>
+      </aside>
+
       <div class="tabs-row">
         <div class="tabs" role="tablist" aria-label="Library" id="library-tabs"></div>
         <input class="search" type="search" id="movie-search" placeholder="Search this library" aria-label="Search this library">
@@ -144,6 +156,10 @@
       .then((data) => {
         jellyfin = data.jellyfin;
         libraries = data.libraries || [];
+        // Away from home: explain how to get in. Hidden for good once dismissed.
+        let hidden = false;
+        try { hidden = localStorage.getItem("watchTipHidden") === "1"; } catch (error) {}
+        if (data.atHome === false && !hidden) document.getElementById("watch-tip").hidden = false;
         for (const [index, library] of libraries.entries()) {
           const tab = document.createElement("button");
           tab.type = "button";
@@ -171,6 +187,10 @@
       });
 
     search.addEventListener("input", show);
+    document.getElementById("watch-tip-hide").addEventListener("click", () => {
+      document.getElementById("watch-tip").hidden = true;
+      try { localStorage.setItem("watchTipHidden", "1"); } catch (error) {}
+    });
   </script>
   <script src="/main.js?v=18"></script>
 </body>

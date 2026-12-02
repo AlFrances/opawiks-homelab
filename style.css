@@ -3896,3 +3896,79 @@ a.service-row:hover {
     gap: 1.25rem 0.85rem;
   }
 }
+
+/* ---------- Movies: tip for visitors away from home ---------- */
+.watch-tip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.25rem 1.75rem;
+  margin-bottom: 2rem;
+  padding: 1.25rem 1.5rem;
+  background:
+    linear-gradient(118deg, transparent 70%, rgba(255, 61, 154, 0.14) 70% 73%, transparent 73%),
+    var(--night);
+  color: var(--night-text);
+  border: 1px solid rgba(255, 61, 154, 0.45);
+  border-radius: 20px;
+  box-shadow: 0 18px 40px -26px #ff3d9a;
+}
+
+.watch-tip-art {
+  width: 4.5rem;
+}
+
+.watch-tip-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.watch-tip h2 {
+  color: var(--night-text);
+  font-size: 1.25rem;
+}
+
+.watch-tip p {
+  max-width: 40rem;
+  margin-top: 0.3rem;
+  color: var(--night-text-2);
+  font-size: 0.9375rem;
+}
+
+.watch-tip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.watch-tip .button {
+  background: #ff3d9a;
+  color: #fff;
+}
+
+.watch-tip .button:hover {
+  background: #ff6fb4;
+  box-shadow: 0 0 0 1px rgba(255, 61, 154, 0.5), 0 0 24px -4px rgba(255, 61, 154, 0.7);
+}
+
+.watch-tip .button-quiet {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--night-text);
+  border-color: rgba(195, 187, 236, 0.35);
+}
+
+.watch-tip .button-quiet:hover {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+}
+
+@media (max-width: 820px) {
+  .watch-tip {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .watch-tip-actions {
+    grid-column: 1 / -1;
+  }
+}
