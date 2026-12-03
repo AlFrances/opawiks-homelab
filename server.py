@@ -37,7 +37,7 @@ MAX_TRIES = 10
 LOCK_SECONDS = 2 * 60
 SESSION_SECONDS = 12 * 60 * 60  # Longest a normal login lasts (it also ends when the browser closes)
 REMEMBER_SECONDS = 30 * 24 * 60 * 60  # How long "Remember me" keeps you logged in
-USE_HTTPS = False  # Set to True once the site runs on https://
+USE_HTTPS = False  # Leave False: visits through Cloudflare (https://opawiks.eu) are detected on their own
 JELLYFIN_URL = "http://192.168.1.56:8096"  # Where Jellyfin runs
 JELLYFIN_REMOTE = "https://jellyfin.tailea811d.ts.net"  # Jellyfin over Tailscale, for friends away from home
 ROMM_URL = "http://192.168.1.57"  # Where this server reaches RomM
@@ -603,8 +603,20 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def list_directory(self, path):
         self.send_error(404)  # Never show a folder's raw file list.
 
+    def through_cloudflare(self):
+        """True when the visit came in through the Cloudflare Tunnel (cloudflared runs on
+        this same container, so it connects from 127.0.0.1 and adds CF-Connecting-IP)."""
+        return self.client_address[0] in ("127.0.0.1", "::1") and bool(self.headers.get("CF-Connecting-IP"))
+
     def client_ip(self):
+        # Through the tunnel every visitor arrives from 127.0.0.1, so use the real address
+        # Cloudflare passes along. Otherwise one person's wrong passwords would lock out everyone.
+        if self.through_cloudflare():
+            return self.headers.get("CF-Connecting-IP").strip()
         return self.client_address[0]
+
+    def is_https(self):
+        return USE_HTTPS or (self.through_cloudflare() and self.headers.get("X-Forwarded-Proto", "") == "https")
 
     def at_home(self):
         """True for visitors on the home network or Tailscale, who can reach Jellyfin.
@@ -678,7 +690,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def cookie_text(self, value, max_age=None, name=COOKIE):
         # With no Max-Age, the browser forgets the cookie when it closes.
         age = "" if max_age is None else f"; Max-Age={max_age}"
-        secure = "; Secure" if USE_HTTPS else ""
+        secure = "; Secure" if self.is_https() else ""
         return f"{name}={value}; Path=/{age}; HttpOnly; SameSite=Lax{secure}"
 
     def send_bytes(self, body, content_type):
@@ -1119,7 +1131,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         verifier, challenge = pkce_pair()
         # Come back to the same address the visitor is using (IP or home.arpa name)
         host = self.headers.get("Host", "")
-        site = f"{'https' if USE_HTTPS else 'http'}://{host}" if host else settings["site"]
+        site = f"{'https' if self.is_https() else 'http'}://{host}" if host else settings["site"]
         # A plain address with no ?extras, so it always matches Supabase's Redirect URLs list.
         # Where to go afterwards waits in a cookie instead.
         back = f"{site}/auth/callback"
