@@ -42,6 +42,8 @@ JELLYFIN_URL = "http://192.168.1.56:8096"  # Where Jellyfin runs
 JELLYFIN_REMOTE = "https://jellyfin.tailea811d.ts.net"  # Jellyfin over Tailscale, for friends away from home
 ROMM_URL = "http://192.168.1.57"  # Where this server reaches RomM
 ROMM_LINK = "http://romm.home.arpa"  # Where your browser opens RomM
+# Helper files that frontends (ES-DE, Cocoon...) put in console folders. RomM lists them, but they aren't games.
+NOT_GAMES = {"systeminfo.txt", "systeminfo", "_info.txt", "readme.txt", "metadata.pegasus.txt", "gamelist.xml"}
 
 # Only these can be opened. Everything else (like this file) gives a 404.
 PRIVATE_FOLDERS = {"roms", "photos", "movies", "services"}
@@ -440,6 +442,9 @@ def romm_library():
         page = json.loads(romm(f"/api/roms?limit=500&offset={offset}")[0])
         items = page.get("items", []) if isinstance(page, dict) else page
         for rom in items:
+            file_name = (rom.get("fs_name") or "").lower()
+            if file_name in NOT_GAMES or (rom.get("name") or "").lower() in NOT_GAMES or file_name.endswith(".txt"):
+                continue
             covers[rom["id"]] = [rom.get("path_cover_small"), rom.get("path_cover_large"), rom.get("url_cover")]
             games.append({
                 "id": rom["id"],
